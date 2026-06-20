@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep:*)",
+      "Bash(npm run build:*)",
+      "Bash(pnpm --filter @tldl/shared build:*)",
+      "Bash(pnpm --filter @tldl/api build:*)",
+      "Bash(pnpm --filter @tldl/jobs build:*)",
+      "Bash(pnpm --filter @tldl/api test:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(ls:*)",
+      "Bash(pnpm --filter extension build:*)",
+      "Bash(node:*)",
+      "Bash(APP_BASE_URL=https://tldl.agektmr.com pnpm --filter extension build:*)",
+      "Bash(cat:*)",
+      "Bash(npm test:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm --filter shared build:*)",
+      "Bash(pnpm --filter api typecheck:*)",
+      "Bash(pnpm --filter api test:*)",
+      "WebSearch",
+      "WebFetch(domain:docs.cloud.google.com)",
+      "Bash(npm run cleanup:*)"
+    ]
+  }
+}

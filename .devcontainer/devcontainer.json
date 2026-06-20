@@ -1,0 +1,9 @@
+{
+  "name": "tldl-app",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "node",
+  "overrideCommand": true,
+  "updateRemoteUserUID": true
+}

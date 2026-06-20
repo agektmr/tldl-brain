@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TLDL</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Loading state -->
+    <div id="loading" class="state">
+      <div class="spinner"></div>
+      <p>Loading...</p>
+    </div>
+
+    <!-- Onboarding state (first time) -->
+    <div id="onboarding" class="state hidden">
+      <div class="header">
+        <h1>TLDL</h1>
+        <p class="tagline">Save articles, get a daily podcast</p>
+      </div>
+      <button id="loginBtn" class="primary-btn">Login</button>
+      <p class="help-text">Don't have an account? Click Login and sign up on the web.</p>
+    </div>
+
+    <!-- Main state (logged in) -->
+    <div id="main" class="state hidden">
+      <div class="header">
+        <h1>🎧 TLDL</h1>
+        <div class="header-actions">
+          <button id="addUrlBtn" class="icon-btn" title="Add URL Manually">➕</button>
+          <button id="settingsBtn" class="icon-btn" title="Dashboard">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Current page info -->
+      <div id="currentPage" class="current-page">
+        <p class="page-title" id="pageTitle">Loading...</p>
+        <p class="page-url" id="pageUrl"></p>
+      </div>
+
+      <!-- Save button -->
+      <button id="saveBtn" class="primary-btn">
+        <span class="btn-icon">📥</span>
+        Save for Podcast
+      </button>
+
+      <!-- Success message -->
+      <div id="successMsg" class="success-msg hidden">
+        ✅ Saved! Will be in your next podcast.
+        <button id="undoBtn" class="undo-btn">Undo</button>
+      </div>
+
+
+
+      <!-- Recent articles -->
+      <div class="recent-section">
+        <h2>Recent Saves</h2>
+        <ul id="recentList" class="recent-list">
+          <li class="empty-state">No articles saved yet</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

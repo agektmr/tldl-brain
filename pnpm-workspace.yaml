@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+
+allowBuilds:
+  esbuild: false
+  protobufjs: false
+  puppeteer: false
+
+onlyBuiltDependencies:
+  - esbuild
+  - protobufjs
+  - puppeteer

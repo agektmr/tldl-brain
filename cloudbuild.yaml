@@ -1,0 +1,78 @@
+steps:
+  # Build and push API image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/tldl-api:$COMMIT_SHA', '-f', 'packages/server/Dockerfile', '.']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/tldl-api:$COMMIT_SHA']
+
+  # Build and push Jobs image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/tldl-jobs:$COMMIT_SHA', '-f', 'packages/jobs/Dockerfile', '.']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/tldl-jobs:$COMMIT_SHA']
+
+  # Deploy API to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'tldl-api'
+      - '--image=gcr.io/$PROJECT_ID/tldl-api:$COMMIT_SHA'
+      - '--region=us-central1'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
+
+  # Deploy Summarizer Job
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'jobs'
+      - 'update'
+      - 'tldl-summarizer'
+      - '--image=gcr.io/$PROJECT_ID/tldl-jobs:$COMMIT_SHA'
+      - '--region=us-central1'
+
+  # Deploy Podcaster Job
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'jobs'
+      - 'update'
+      - 'tldl-podcaster'
+      - '--image=gcr.io/$PROJECT_ID/tldl-jobs:$COMMIT_SHA'
+      - '--region=us-central1'
+
+  # Deploy Cleanup Job
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'jobs'
+      - 'update'
+      - 'tldl-cleanup'
+      - '--image=gcr.io/$PROJECT_ID/tldl-jobs:$COMMIT_SHA'
+      - '--region=us-central1'
+
+  # Deploy RSS Fetcher Job
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'jobs'
+      - 'update'
+      - 'tldl-rss-fetcher'
+      - '--image=gcr.io/$PROJECT_ID/tldl-jobs:$COMMIT_SHA'
+      - '--region=us-central1'
+
+images:
+  - 'gcr.io/$PROJECT_ID/tldl-api:$COMMIT_SHA'
+  - 'gcr.io/$PROJECT_ID/tldl-jobs:$COMMIT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY

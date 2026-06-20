@@ -1,0 +1,30 @@
+{
+  "name": "tldl",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TLDL - Too Long; Didn't Listen - Personal podcast from your saved articles",
+  "scripts": {
+    "emulator": "firebase emulators:start --only firestore",
+    "dev:emulator": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8081 pnpm dev",
+    "summarizer:local": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8081 pnpm --filter @tldl/jobs summarizer",
+    "podcaster:local": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8081 pnpm --filter @tldl/jobs podcaster --force",
+    "podcaster:force": "NODE_ENV=production GOOGLE_APPLICATION_CREDENTIALS= pnpm --filter @tldl/jobs podcaster --force --user 795c6ea3-5138-4a55-b007-d6afaad4f23d",
+    "wikifetch:local": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8081 pnpm --filter @tldl/jobs wikifetch",
+    "wikibuild:local": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8081 pnpm --filter @tldl/jobs wikibuild",
+    "podcastgen:local": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8081 pnpm --filter @tldl/jobs podcastgen --force",
+    "deploy": "./scripts/deploy.sh",
+    "dev": "pnpm --filter @tldl/server dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "clean": "pnpm -r clean"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

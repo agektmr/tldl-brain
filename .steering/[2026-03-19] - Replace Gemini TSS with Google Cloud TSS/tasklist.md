@@ -1,0 +1,5 @@
+- [x] Refactor `gemini.ts` to use `@google/genai` for Text-to-Speech instead of `@google-cloud/text-to-speech`.
+- [x] Adapt language mappings (English and Japanese) to Gemini TTS voices (e.g., Puck, Kore vs current Wavenet options).
+- [x] Ensure any error handling for context limits or modality issues is implemented.
+- [x] Remove deprecated dependency from `package.json`.
+- [ ] Test local podcaster job by running `npm run podcaster`.
