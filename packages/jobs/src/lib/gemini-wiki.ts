@@ -4,9 +4,52 @@
  * Every prompt embeds SCHEMA.md so page format, tag taxonomy, and merge rules
  * stay consistent across stateless LLM calls.
  */
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 import { WIKI_MODEL } from '@tldl/shared';
 import type { WikiPageType } from '@tldl/shared';
+
+/**
+ * Structured-output schema for extraction. Constraining the response to this
+ * shape makes Gemini emit valid JSON (no fences, no trailing prose, no
+ * mid-object truncation), which a free-form prompt does not guarantee.
+ */
+const EXTRACTION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    entities: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING },
+          type: { type: Type.STRING },
+          keyFacts: { type: Type.ARRAY, items: { type: Type.STRING } },
+          related: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: ['name', 'type', 'keyFacts', 'related'],
+        propertyOrdering: ['name', 'type', 'keyFacts', 'related'],
+      },
+    },
+    concepts: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING },
+          type: { type: Type.STRING },
+          definition: { type: Type.STRING },
+          keyPoints: { type: Type.ARRAY, items: { type: Type.STRING } },
+          relatedConcepts: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: ['name', 'type', 'definition', 'keyPoints', 'relatedConcepts'],
+        propertyOrdering: ['name', 'type', 'definition', 'keyPoints', 'relatedConcepts'],
+      },
+    },
+    summary: { type: Type.STRING },
+  },
+  required: ['entities', 'concepts', 'summary'],
+  propertyOrdering: ['entities', 'concepts', 'summary'],
+};
 
 export interface ExtractedEntity {
   name: string;
@@ -32,6 +75,38 @@ export interface WikiExtraction {
 function createClient(apiKey: string): GoogleGenAI {
   if (!apiKey) throw new Error('Gemini call requires an apiKey');
   return new GoogleGenAI({ apiKey });
+}
+
+/**
+ * Parse LLM JSON defensively. Even with responseMimeType=json the model may
+ * wrap output in ```json fences, append trailing prose, or get truncated at
+ * the token limit. Strip fences, slice to the outermost braces, and on a
+ * truncated tail retry after trimming to the last complete top-level item.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseJsonLoose(text: string): any {
+  let s = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if (start > 0 || (end !== -1 && end < s.length - 1)) {
+    s = s.slice(start, end + 1);
+  }
+  try {
+    return JSON.parse(s);
+  } catch {
+    // Truncated mid-array: recover whole items by closing at the last complete one.
+    const lastItem = s.lastIndexOf('}');
+    if (lastItem !== -1) {
+      const repaired = s.slice(0, lastItem + 1).replace(/,\s*$/, '') + ']}';
+      try {
+        return JSON.parse(repaired);
+      } catch {
+        // fall through
+      }
+    }
+    console.error('parseJsonLoose: could not parse LLM JSON; returning empty');
+    return {};
+  }
 }
 
 /** Extract structured wiki data from a raw article. */
@@ -81,10 +156,14 @@ Return JSON:
   const response = await ai.models.generateContent({
     model: WIKI_MODEL,
     contents: prompt,
-    config: { responseMimeType: 'application/json' },
+    config: {
+      responseMimeType: 'application/json',
+      responseSchema: EXTRACTION_SCHEMA,
+      maxOutputTokens: 16384,
+    },
   });
 
-  const data = JSON.parse(response.text || '{}');
+  const data = parseJsonLoose(response.text || '{}');
   return {
     entities: data.entities || [],
     concepts: data.concepts || [],
