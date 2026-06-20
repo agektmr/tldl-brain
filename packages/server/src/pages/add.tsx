@@ -107,6 +107,7 @@ app.get('/', authMiddleware, async (c) => {
 
 // POST /add - Handle form submission and Web Share Target (session-based)
 app.post('/', authMiddleware, async (c) => {
+  const userId = c.get('userId');
   let url: string | null = null;
   let title: string | null = null;
   let text: string | null = null;
@@ -160,8 +161,9 @@ app.post('/', authMiddleware, async (c) => {
   const hostname = extractHostname(url);
 
   // Brain intake (PRD 3.1): /add is the only entry point into /sources.
-  // Dedup by urlHash; a previously failed source is re-queued.
+  // Dedup per user by urlHash; a previously failed source is re-queued.
   const existingSnapshot = await collections.sources
+    .where('userId', '==', userId)
     .where('urlHash', '==', urlHash)
     .limit(1)
     .get();
@@ -185,6 +187,7 @@ app.post('/', authMiddleware, async (c) => {
   const sourceTitle = title || (await fetchPageTitle(url));
 
   const source: Omit<Source, 'id'> = {
+    userId,
     url,
     canonicalUrl,
     urlHash,

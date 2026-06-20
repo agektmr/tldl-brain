@@ -62,6 +62,18 @@ vi.mock('../lib/firestore.js', () => {
   };
 });
 
+// Self-chaining Firestore query mock: supports any number of .where()/.orderBy()
+// calls before a terminal .limit().get().
+function chainable(getResult: unknown) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const node: any = {
+    where: () => node,
+    orderBy: () => node,
+    limit: () => ({ get: vi.fn().mockResolvedValue(getResult) }),
+  };
+  return node;
+}
+
 describe('Add Routes', () => {
   let app: Hono;
 
@@ -80,14 +92,7 @@ describe('Add Routes', () => {
     });
 
     // Default: no existing source found
-    mockSourcesWhere.mockReturnValue({
-      limit: vi.fn().mockReturnValue({
-        get: vi.fn().mockResolvedValue({
-          empty: true,
-          docs: [],
-        }),
-      }),
-    });
+    mockSourcesWhere.mockReturnValue(chainable({ empty: true, docs: [] }));
   });
 
   describe('GET /add', () => {
@@ -196,23 +201,18 @@ describe('Add Routes', () => {
 
     it('should not duplicate an already saved source', async () => {
       // Mock existing source found
-      mockSourcesWhere.mockReturnValue({
-        limit: vi.fn().mockReturnValue({
-          get: vi.fn().mockResolvedValue({
-            empty: false,
-            docs: [
-              {
-                id: 'existing-source',
-                data: () => ({
-                  url: 'https://example.com/article',
-                  status: 'processed',
-                }),
-                ref: { update: vi.fn() },
-              },
-            ],
-          }),
-        }),
-      });
+      mockSourcesWhere.mockReturnValue(
+        chainable({
+          empty: false,
+          docs: [
+            {
+              id: 'existing-source',
+              data: () => ({ url: 'https://example.com/article', status: 'processed' }),
+              ref: { update: vi.fn() },
+            },
+          ],
+        })
+      );
 
       const res = await app.request('/add', {
         method: 'POST',
@@ -230,23 +230,18 @@ describe('Add Routes', () => {
 
     it('should re-queue a previously failed source', async () => {
       const mockUpdate = vi.fn().mockResolvedValue(undefined);
-      mockSourcesWhere.mockReturnValue({
-        limit: vi.fn().mockReturnValue({
-          get: vi.fn().mockResolvedValue({
-            empty: false,
-            docs: [
-              {
-                id: 'failed-source',
-                data: () => ({
-                  url: 'https://example.com/article',
-                  status: 'failed',
-                }),
-                ref: { update: mockUpdate },
-              },
-            ],
-          }),
-        }),
-      });
+      mockSourcesWhere.mockReturnValue(
+        chainable({
+          empty: false,
+          docs: [
+            {
+              id: 'failed-source',
+              data: () => ({ url: 'https://example.com/article', status: 'failed' }),
+              ref: { update: mockUpdate },
+            },
+          ],
+        })
+      );
 
       const res = await app.request('/add', {
         method: 'POST',

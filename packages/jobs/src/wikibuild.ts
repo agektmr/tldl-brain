@@ -15,7 +15,7 @@ import { collections } from './lib/firestore.js';
 import { acquireLease } from './lib/lease.js';
 import { loadAndSyncSchema } from './lib/schema.js';
 import { extractWikiData, upsertWikiPage } from './lib/gemini-wiki.js';
-import { createStorage, WIKI_DIRS } from '@tldl/shared/storage';
+import { createStorage, wikiPath, wikiUserFile } from '@tldl/shared/storage';
 import {
   parseWikiFile,
   serializeWikiFile,
@@ -35,8 +35,8 @@ interface PageIndex {
   byAlias: Map<string, WikiPage>;
 }
 
-async function loadPageIndex(): Promise<PageIndex> {
-  const snapshot = await collections.wikiPages.get();
+async function loadPageIndex(userId: string): Promise<PageIndex> {
+  const snapshot = await collections.wikiPages.where('userId', '==', userId).get();
   const bySlug = new Map<string, WikiPage>();
   const byAlias = new Map<string, WikiPage>();
   for (const doc of snapshot.docs) {
@@ -92,8 +92,11 @@ function normalizePage(
   return { content: serializeWikiFile({ frontmatter, body }), frontmatter, body };
 }
 
-async function regenerateIndexMd(storage: WikiStorage): Promise<void> {
-  const snapshot = await collections.wikiPages.orderBy('updatedAt', 'desc').get();
+async function regenerateIndexMd(storage: WikiStorage, userId: string): Promise<void> {
+  const snapshot = await collections.wikiPages
+    .where('userId', '==', userId)
+    .orderBy('updatedAt', 'desc')
+    .get();
   const byType = new Map<string, WikiPage[]>();
   for (const doc of snapshot.docs) {
     const page = doc.data() as WikiPage;
@@ -118,36 +121,28 @@ async function regenerateIndexMd(storage: WikiStorage): Promise<void> {
     }
     lines.push('');
   }
-  await storage.writeFile('index.md', lines.join('\n'));
+  await storage.writeFile(wikiUserFile(userId, 'index.md'), lines.join('\n'));
 }
 
 /**
- * Resolve the Gemini key for this system job: GEMINI_API_KEY env first, then
- * the (single-user MVP) user's stored encrypted key.
+ * Resolve the Gemini key for a given user — each user's wiki is built with
+ * their own key (their billing). Falls back to GEMINI_API_KEY env for local dev.
  */
-async function resolveApiKey(): Promise<string | null> {
-  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
-  const users = await collections.users.limit(5).get();
-  for (const doc of users.docs) {
-    const blob = doc.data().geminiApiKey as EncryptedBlob | undefined;
-    if (!blob) continue;
+async function resolveUserApiKey(userId: string): Promise<string | null> {
+  const userDoc = await collections.users.doc(userId).get();
+  const blob = userDoc.data()?.geminiApiKey as EncryptedBlob | undefined;
+  if (blob) {
     try {
       return decrypt(blob);
     } catch {
-      // Try the next user; podcastgen surfaces decryption problems to the UI.
+      // fall back to env (dev) below
     }
   }
-  return null;
+  return process.env.GEMINI_API_KEY || null;
 }
 
 async function main() {
   console.log('🧠 Starting wikibuild job...');
-
-  const apiKey = await resolveApiKey();
-  if (!apiKey) {
-    console.error('FATAL: no Gemini key available (set GEMINI_API_KEY or configure a user key)');
-    process.exit(1);
-  }
 
   const lease = await acquireLease('wikibuild', 50);
   if (!lease) return;
@@ -158,7 +153,6 @@ async function main() {
 
   try {
     const schema = await loadAndSyncSchema(storage);
-    const index = await loadPageIndex();
     const today = new Date().toISOString().slice(0, 10);
 
     const snapshot = await collections.sources
@@ -169,120 +163,141 @@ async function main() {
 
     console.log(`📄 Found ${snapshot.size} fetched source(s)`);
 
+    // Group sources by owner: each user's wiki is built independently against
+    // their own page index and file tree.
+    const byUser = new Map<string, FirebaseFirestore.QueryDocumentSnapshot[]>();
     for (const doc of snapshot.docs) {
-      const source = { id: doc.id, ...doc.data() } as Source;
-      console.log(`\n📖 Processing: ${source.title} (${source.url})`);
-
-      try {
-        if (!source.filePath) throw new Error('Source has no filePath');
-        const raw = await storage.readFile(source.filePath);
-        const extraction = await extractWikiData(apiKey, schema, raw);
-
-        const items: Array<{ pageType: WikiPageType; name: string; info: string }> = [
-          ...extraction.entities.map((e) => ({
-            pageType: 'entity' as const,
-            name: e.name,
-            info: JSON.stringify(e, null, 2),
-          })),
-          ...extraction.concepts.map((c) => ({
-            pageType: 'concept' as const,
-            name: c.name,
-            info: JSON.stringify(c, null, 2),
-          })),
-        ];
-        console.log(
-          `   🔍 Extracted ${extraction.entities.length} entities, ${extraction.concepts.length} concepts`
-        );
-
-        for (const item of items) {
-          const aliasSlug = wikiSlug(item.name);
-          if (!aliasSlug) continue;
-
-          const matched = resolvePage(index, item.pageType, aliasSlug);
-          const slug = matched?.slug ?? aliasSlug;
-          const filePath = `${WIKI_DIRS[item.pageType]}/${slug}.md`;
-
-          // Idempotency: already merged by a previous (possibly crashed) run.
-          if (matched?.sources?.includes(source.id)) {
-            console.log(`   ⏭️ ${slug}: already has this source, skipping`);
-            continue;
-          }
-
-          // A page may exist on disk without an index doc (legacy wiki pages):
-          // treat it as a merge and backfill the index, never overwrite.
-          const existsOnDisk = await storage.fileExists(filePath);
-          const existingPage = existsOnDisk ? await storage.readFile(filePath) : null;
-
-          const llmPage = await upsertWikiPage(apiKey, schema, {
-            pageType: item.pageType,
-            slug,
-            name: item.name,
-            existingPage,
-            extractedInfo: item.info,
-            sourceUrl: source.canonicalUrl || source.url,
-            today,
-          });
-
-          const existingCreated = existingPage
-            ? (parseWikiFile(existingPage).frontmatter.created as string | undefined)
-            : undefined;
-          const { content, frontmatter, body } = normalizePage(llmPage, {
-            type: item.pageType,
-            slug,
-            aliasSlug,
-            sourceUrl: source.canonicalUrl || source.url,
-            existingCreated,
-            today,
-          });
-
-          await storage.writeFile(filePath, content);
-
-          const docId = `${item.pageType}--${slug}`;
-          const now = new Date();
-          const title = body.match(/^#\s+(.+)$/m)?.[1]?.trim() || item.name;
-          const updatedDoc: WikiPage = {
-            id: docId,
-            slug,
-            title,
-            type: item.pageType,
-            aliases: [...new Set([...(matched?.aliases ?? []), ...asList(frontmatter.aliases)])],
-            tags: asList(frontmatter.tags),
-            sources: [...new Set([...(matched?.sources ?? []), source.id])],
-            wikilinks: extractWikilinks(body),
-            createdAt: matched?.createdAt ?? now,
-            updatedAt: now,
-            confidence: (frontmatter.confidence as WikiConfidence) || 'medium',
-            contested: frontmatter.contested === true,
-          };
-          await collections.wikiPages.doc(docId).set(updatedDoc, { merge: true });
-
-          // Keep the in-memory index current for later sources in this run.
-          index.bySlug.set(`${item.pageType}:${slug}`, updatedDoc);
-          for (const alias of updatedDoc.aliases) {
-            index.byAlias.set(`${item.pageType}:${alias}`, updatedDoc);
-          }
-
-          const action = existingPage ? 'updated' : 'created';
-          await storage.appendFile(
-            'log.md',
-            `${today} ${action} ${slug} ← ${source.canonicalUrl || source.url}\n`
-          );
-          pagesTouched++;
-          console.log(`   ${existingPage ? '🔄 Merged' : '✨ Created'} ${filePath}`);
-        }
-
-        await doc.ref.update({ status: 'processed', processedAt: new Date() });
-        processed++;
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        console.error(`   ❌ Failed: ${msg}`);
-        await doc.ref.update({ status: 'failed', errorLog: msg });
-      }
+      const userId = (doc.data() as Source).userId;
+      (byUser.get(userId) ?? byUser.set(userId, []).get(userId)!).push(doc);
     }
 
-    if (pagesTouched > 0) {
-      await regenerateIndexMd(storage);
-      console.log('\n📇 Regenerated index.md');
+    for (const [userId, docs] of byUser) {
+      console.log(`\n👤 Building wiki for user ${userId} (${docs.length} source(s))`);
+      const apiKey = await resolveUserApiKey(userId);
+      if (!apiKey) {
+        console.log(`   ⏭️ No Gemini key for user ${userId} — skipping their sources`);
+        continue;
+      }
+      const index = await loadPageIndex(userId);
+      let userPagesTouched = 0;
+
+      for (const doc of docs) {
+        const source = { id: doc.id, ...doc.data() } as Source;
+        console.log(`\n📖 Processing: ${source.title} (${source.url})`);
+
+        try {
+          if (!source.filePath) throw new Error('Source has no filePath');
+          const raw = await storage.readFile(source.filePath);
+          const extraction = await extractWikiData(apiKey, schema, raw);
+
+          const items: Array<{ pageType: WikiPageType; name: string; info: string }> = [
+            ...extraction.entities.map((e) => ({
+              pageType: 'entity' as const,
+              name: e.name,
+              info: JSON.stringify(e, null, 2),
+            })),
+            ...extraction.concepts.map((c) => ({
+              pageType: 'concept' as const,
+              name: c.name,
+              info: JSON.stringify(c, null, 2),
+            })),
+          ];
+          console.log(
+            `   🔍 Extracted ${extraction.entities.length} entities, ${extraction.concepts.length} concepts`
+          );
+
+          for (const item of items) {
+            const aliasSlug = wikiSlug(item.name);
+            if (!aliasSlug) continue;
+
+            const matched = resolvePage(index, item.pageType, aliasSlug);
+            const slug = matched?.slug ?? aliasSlug;
+            const filePath = wikiPath(userId, item.pageType, `${slug}.md`);
+
+            // Idempotency: already merged by a previous (possibly crashed) run.
+            if (matched?.sources?.includes(source.id)) {
+              console.log(`   ⏭️ ${slug}: already has this source, skipping`);
+              continue;
+            }
+
+            // A page may exist on disk without an index doc (legacy wiki pages):
+            // treat it as a merge and backfill the index, never overwrite.
+            const existsOnDisk = await storage.fileExists(filePath);
+            const existingPage = existsOnDisk ? await storage.readFile(filePath) : null;
+
+            const llmPage = await upsertWikiPage(apiKey, schema, {
+              pageType: item.pageType,
+              slug,
+              name: item.name,
+              existingPage,
+              extractedInfo: item.info,
+              sourceUrl: source.canonicalUrl || source.url,
+              today,
+            });
+
+            const existingCreated = existingPage
+              ? (parseWikiFile(existingPage).frontmatter.created as string | undefined)
+              : undefined;
+            const { content, frontmatter, body } = normalizePage(llmPage, {
+              type: item.pageType,
+              slug,
+              aliasSlug,
+              sourceUrl: source.canonicalUrl || source.url,
+              existingCreated,
+              today,
+            });
+
+            await storage.writeFile(filePath, content);
+
+            const docId = `${userId}--${item.pageType}--${slug}`;
+            const now = new Date();
+            const title = body.match(/^#\s+(.+)$/m)?.[1]?.trim() || item.name;
+            const updatedDoc: WikiPage = {
+              id: docId,
+              userId,
+              slug,
+              title,
+              type: item.pageType,
+              aliases: [...new Set([...(matched?.aliases ?? []), ...asList(frontmatter.aliases)])],
+              tags: asList(frontmatter.tags),
+              sources: [...new Set([...(matched?.sources ?? []), source.id])],
+              wikilinks: extractWikilinks(body),
+              createdAt: matched?.createdAt ?? now,
+              updatedAt: now,
+              confidence: (frontmatter.confidence as WikiConfidence) || 'medium',
+              contested: frontmatter.contested === true,
+            };
+            await collections.wikiPages.doc(docId).set(updatedDoc, { merge: true });
+
+            // Keep the in-memory index current for later sources in this run.
+            index.bySlug.set(`${item.pageType}:${slug}`, updatedDoc);
+            for (const alias of updatedDoc.aliases) {
+              index.byAlias.set(`${item.pageType}:${alias}`, updatedDoc);
+            }
+
+            const action = existingPage ? 'updated' : 'created';
+            await storage.appendFile(
+              wikiUserFile(userId, 'log.md'),
+              `${today} ${action} ${slug} ← ${source.canonicalUrl || source.url}\n`
+            );
+            pagesTouched++;
+            userPagesTouched++;
+            console.log(`   ${existingPage ? '🔄 Merged' : '✨ Created'} ${filePath}`);
+          }
+
+          await doc.ref.update({ status: 'processed', processedAt: new Date() });
+          processed++;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error(`   ❌ Failed: ${msg}`);
+          await doc.ref.update({ status: 'failed', errorLog: msg });
+        }
+      }
+
+      if (userPagesTouched > 0) {
+        await regenerateIndexMd(storage, userId);
+        console.log(`📇 Regenerated index.md for user ${userId}`);
+      }
     }
 
     console.log(`\n🧠 wikibuild done — sources: ${processed}, pages touched: ${pagesTouched}`);

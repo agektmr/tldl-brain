@@ -24,7 +24,7 @@ import { collections, db } from './lib/firestore.js';
 import { acquireLease } from './lib/lease.js';
 import { generateBriefingScript } from './lib/gemini-wiki.js';
 import { generateAudio, generateLrc } from './lib/gemini.js';
-import { createStorage, WIKI_DIRS } from '@tldl/shared/storage';
+import { createStorage, wikiPath } from '@tldl/shared/storage';
 import {
   parseWikiFile,
   decrypt,
@@ -83,9 +83,10 @@ async function main() {
           continue;
         }
 
-        // What did the wiki learn in the lookback window?
+        // What did THIS user's wiki learn in the lookback window?
         const since = new Date(now.getTime() - PODCAST_LOOKBACK_HOURS * 3600_000);
         const pagesSnapshot = await collections.wikiPages
+          .where('userId', '==', userId)
           .where('updatedAt', '>=', since)
           .orderBy('updatedAt', 'desc')
           .get();
@@ -99,7 +100,7 @@ async function main() {
         const pageDocs = pagesSnapshot.docs.map((d) => ({ ...(d.data() as WikiPage), id: d.id }));
         const briefingPages = [];
         for (const page of pageDocs) {
-          const filePath = `${WIKI_DIRS[page.type]}/${page.slug}.md`;
+          const filePath = wikiPath(userId, page.type, `${page.slug}.md`);
           if (!(await storage.fileExists(filePath))) continue;
           const { body } = parseWikiFile(await storage.readFile(filePath));
           briefingPages.push({ title: page.title, type: page.type, content: body });
@@ -133,8 +134,8 @@ async function main() {
           .where('date', '==', todayDate)
           .get();
         const suffix = existing.size > 0 ? `-${existing.size + 1}` : '';
-        const scriptFilePath = `${WIKI_DIRS.podcastScripts}/${todayDate}${suffix}.md`;
-        const audioFilePath = `${WIKI_DIRS.podcastAudio}/${todayDate}${suffix}.mp3`;
+        const scriptFilePath = wikiPath(userId, 'podcastScripts', `${todayDate}${suffix}.md`);
+        const audioFilePath = wikiPath(userId, 'podcastAudio', `${todayDate}${suffix}.mp3`);
 
         await storage.writeFile(scriptFilePath, `# ${title}\n\n${script}\n`);
         await storage.writeFile(audioFilePath, audioBuffer);

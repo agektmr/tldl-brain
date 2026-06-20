@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { collections } from '../lib/firestore.js';
-import { createStorage, WIKI_DIRS } from '@tldl/shared/storage';
+import { createStorage, wikiPath } from '@tldl/shared/storage';
 import type { AppVariables } from '../lib/types.js';
 
 const app = new Hono<{ Variables: AppVariables }>();
@@ -25,7 +25,8 @@ app.get('/:token/:file', async (c) => {
   }
 
   const storage = createStorage();
-  const relPath = `${WIKI_DIRS.podcastAudio}/${file}`;
+  // token is the userId; serve only that user's episode audio.
+  const relPath = wikiPath(token, 'podcastAudio', file);
   if (!(await storage.fileExists(relPath))) {
     return c.json({ error: 'Not found' }, 404);
   }

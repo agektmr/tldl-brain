@@ -6,14 +6,19 @@ import type { AppVariables } from '../lib/types.js';
 
 const app = new Hono<{ Variables: AppVariables }>();
 
-// GET /api/sources - list sources with processing status (newest first)
+// GET /api/sources - list the current user's sources with status (newest first)
 app.get('/', authMiddleware, async (c) => {
+  const userId = c.get('userId');
   const limit = Math.min(parseInt(c.req.query('limit') || '50', 10) || 50, 200);
   const status = c.req.query('status');
 
-  let query = collections.sources.orderBy('queuedAt', 'desc').limit(limit);
+  let query = collections.sources
+    .where('userId', '==', userId)
+    .orderBy('queuedAt', 'desc')
+    .limit(limit);
   if (status) {
     query = collections.sources
+      .where('userId', '==', userId)
       .where('status', '==', status)
       .orderBy('queuedAt', 'desc')
       .limit(limit);

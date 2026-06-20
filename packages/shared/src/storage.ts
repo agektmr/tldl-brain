@@ -134,7 +134,7 @@ export function createStorage(): WikiStorage {
   throw new Error(`Unknown WIKI_STORAGE_TYPE: ${type}`);
 }
 
-/** Wiki directory layout (PDD §6). */
+/** Wiki directory layout (PDD §6), relative to a user's knowledge base root. */
 export const WIKI_DIRS = {
   raw: 'raw/articles',
   entity: 'entities',
@@ -144,3 +144,21 @@ export const WIKI_DIRS = {
   podcastScripts: 'podcast/scripts',
   podcastAudio: 'podcast/audio',
 } as const;
+
+/**
+ * Build a wiki-relative path scoped to a single user's knowledge base.
+ * Every user's wiki lives under `{userId}/` so users are fully isolated;
+ * only the shared rulebook (`SCHEMA.md`) sits at the storage root.
+ *
+ *   wikiPath('u1', 'entity', 'openai.md') -> 'u1/entities/openai.md'
+ *   wikiPath('u1', 'podcastAudio')        -> 'u1/podcast/audio'
+ */
+export function wikiPath(userId: string, sub: keyof typeof WIKI_DIRS, file?: string): string {
+  const base = `${userId}/${WIKI_DIRS[sub]}`;
+  return file ? `${base}/${file}` : base;
+}
+
+/** Per-user wiki root file (e.g. index.md, log.md). */
+export function wikiUserFile(userId: string, file: string): string {
+  return `${userId}/${file}`;
+}

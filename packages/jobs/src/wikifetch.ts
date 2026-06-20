@@ -11,7 +11,7 @@ import { createHash } from 'crypto';
 import { collections } from './lib/firestore.js';
 import { acquireLease } from './lib/lease.js';
 import { scrapeArticle } from './lib/scraper.js';
-import { createStorage, WIKI_DIRS } from '@tldl/shared/storage';
+import { createStorage, wikiPath } from '@tldl/shared/storage';
 import { generateSlug, WIKIFETCH_BATCH_LIMIT } from '@tldl/shared';
 import type { Source } from '@tldl/shared';
 
@@ -45,7 +45,7 @@ async function main() {
 
         const title = scraped.title || source.title || 'Untitled';
         const slug = generateSlug(title, source.urlHash);
-        const filePath = `${WIKI_DIRS.raw}/${slug}.md`;
+        const filePath = wikiPath(source.userId, 'raw', `${slug}.md`);
         const ingested = new Date().toISOString().slice(0, 10);
 
         const raw = [

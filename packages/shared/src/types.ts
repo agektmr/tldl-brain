@@ -295,8 +295,10 @@ export type SourceStatus = 'queued' | 'fetched' | 'processed' | 'failed';
 
 // Firestore document: /sources/{sourceId}
 // Article intake queue & dedup. Created exclusively by POST /add.
+// Scoped per user: each user has their own knowledge base.
 export interface Source {
   id: string;
+  userId: string; // Owner — sources are per-user
   url: string; // Original submitted URL
   canonicalUrl: string;
   urlHash: string; // SHA-256 of canonicalUrl (dedup key)
@@ -314,10 +316,12 @@ export interface Source {
 export type WikiPageType = 'entity' | 'concept' | 'comparison' | 'query';
 export type WikiConfidence = 'high' | 'medium' | 'low';
 
-// Firestore document: /wiki_pages/{type}--{slug}
+// Firestore document: /wiki_pages/{userId}--{type}--{slug}
 // Index of wiki pages for fast querying; page content lives on the wiki filesystem.
+// Scoped per user: each user has their own knowledge base.
 export interface WikiPage {
-  id: string; // Composite: `${type}--${slug}` (slugs are only unique per type)
+  id: string; // Composite: `${userId}--${type}--${slug}` (slugs unique per user+type)
+  userId: string; // Owner — wiki pages are per-user
   slug: string;
   title: string;
   type: WikiPageType;

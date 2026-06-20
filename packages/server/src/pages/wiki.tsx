@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { authMiddleware } from '../lib/auth.js';
 import { collections } from '../lib/firestore.js';
 import { renderMarkdownSummary } from '../lib/markdown.js';
-import { createStorage, WIKI_DIRS } from '@tldl/shared/storage';
+import { createStorage, wikiPath } from '@tldl/shared/storage';
 import { parseWikiFile, asList } from '@tldl/shared';
 import type { WikiPage, WikiPageType } from '@tldl/shared';
 import type { AppVariables } from '../lib/types.js';
@@ -16,8 +16,11 @@ function isPageType(value: string): value is WikiPageType {
   return (PAGE_TYPES as string[]).includes(value);
 }
 
-async function loadIndex(): Promise<WikiPage[]> {
-  const snapshot = await collections.wikiPages.orderBy('updatedAt', 'desc').get();
+async function loadIndex(userId: string): Promise<WikiPage[]> {
+  const snapshot = await collections.wikiPages
+    .where('userId', '==', userId)
+    .orderBy('updatedAt', 'desc')
+    .get();
   return snapshot.docs.map((doc) => ({ ...(doc.data() as WikiPage), id: doc.id }));
 }
 
@@ -46,16 +49,17 @@ function resolveWikilinks(body: string, pages: WikiPage[]): string {
   });
 }
 
-// GET /wiki - index page grouped by type, from the Firestore wiki_pages index
+// GET /wiki - index page grouped by type, from the current user's wiki_pages
 app.get('/', authMiddleware, async (c) => {
   const user = c.get('user');
-  const pages = await loadIndex();
+  const pages = await loadIndex(c.get('userId'));
   return c.html(<WikiIndexPage user={user} pages={pages} />);
 });
 
-// GET /wiki/:type/:slug - rendered wiki page
+// GET /wiki/:type/:slug - rendered wiki page (scoped to the current user)
 app.get('/:type/:slug', authMiddleware, async (c) => {
   const user = c.get('user');
+  const userId = c.get('userId');
   const type = c.req.param('type');
   const slug = c.req.param('slug');
 
@@ -64,13 +68,13 @@ app.get('/:type/:slug', authMiddleware, async (c) => {
   }
 
   const storage = createStorage();
-  const filePath = `${WIKI_DIRS[type]}/${slug}.md`;
+  const filePath = wikiPath(userId, type, `${slug}.md`);
   if (!(await storage.fileExists(filePath))) {
     return c.notFound();
   }
 
   const { frontmatter, body } = parseWikiFile(await storage.readFile(filePath));
-  const pages = await loadIndex();
+  const pages = await loadIndex(userId);
   const html = renderMarkdownSummary(resolveWikilinks(body, pages));
 
   const title = body.match(/^#\s+(.+)$/m)?.[1]?.trim() || slug;
