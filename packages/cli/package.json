@@ -1,0 +1,21 @@
+{
+  "name": "@tldl/cli",
+  "version": "0.1.0",
+  "description": "TLDL Brain local CLI",
+  "type": "module",
+  "bin": {
+    "brain": "./src/cli.mjs"
+  },
+  "scripts": {
+    "build": "echo 'No build step needed — runs as ESM directly'",
+    "lint": "echo 'No linter configured'",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^2.0.0"
+  },
+  "private": true
+}
