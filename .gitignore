@@ -36,3 +36,4 @@ tmp/
 # Claude
 .claude/settings.local.json
 wiki-dev/
+tldl-server-sa.json
