@@ -22,6 +22,7 @@ try {
 }
 
 import { randomUUID } from 'crypto';
+import { writeFileSync, existsSync, mkdirSync, readFileSync } from 'fs';
 import { collections, db } from './lib/firestore.js';
 import { parseUserArg } from './lib/cli.js';
 import { withJobRun } from './lib/job-run.js';
@@ -226,10 +227,29 @@ async function main() {
         })), language);
         console.log('   ✅ Generated show notes');
 
-        // Step 2: Generate audio
-        console.log('   ⏳ Generating audio...');
-        const { buffer: audioBuffer, chunkDurations } = await generateAudio(apiKey, script, language);
-        console.log(`   ✅ Generated audio (${(audioBuffer.length / 1024).toFixed(1)} KB)`);
+        // Step 2: Generate audio (with tmp cache)
+        const tmpDir = '/tmp/tldl-podcasts';
+        const tmpFileName = `${userId}_${todayDate}`;
+        const tmpAudioPath = `${tmpDir}/${tmpFileName}.mp3`;
+        const tmpMetaPath = `${tmpDir}/${tmpFileName}.json`;
+
+        let audioBuffer: Buffer;
+        let chunkDurations: number[] = [];
+        let cachedLrc: string | undefined;
+
+        if (existsSync(tmpAudioPath) && existsSync(tmpMetaPath)) {
+          console.log('   📦 Found cached audio, reusing...');
+          audioBuffer = readFileSync(tmpAudioPath);
+          const meta = JSON.parse(readFileSync(tmpMetaPath, 'utf-8'));
+          chunkDurations = meta.chunkDurations || [];
+          cachedLrc = meta.lrc;
+        } else {
+          console.log('   ⏳ Generating audio...');
+          const result = await generateAudio(apiKey, script, language);
+          audioBuffer = result.buffer;
+          chunkDurations = result.chunkDurations;
+          console.log(`   ✅ Generated audio (${(audioBuffer.length / 1024).toFixed(1)} KB)`);
+        }
 
         // Step 2b: Calculate duration
         let durationSeconds: number | undefined;
@@ -241,14 +261,33 @@ async function main() {
           console.warn('   ⚠️  Could not calculate audio duration:', err);
         }
 
-        // Step 2c: Generate LRC timing data from per-chunk PCM durations
-        const lrc = generateLrc(script, chunkDurations, language);
-        console.log(`   🎵 Generated LRC with ${JSON.parse(lrc).length} paragraphs`);
+        // Step 2c: Generate or reuse LRC timing data
+        let lrc: string;
+        if (cachedLrc) {
+          lrc = cachedLrc;
+          console.log(`   🎵 Reused cached LRC (${JSON.parse(lrc).length} paragraphs)`);
+        } else {
+          lrc = generateLrc(script, chunkDurations, language);
+          console.log(`   🎵 Generated LRC with ${JSON.parse(lrc).length} paragraphs`);
+        }
 
         // Step 3: Upload to GCS
-        console.log('   ⏳ Uploading to GCS...');
-        const audioUrl = await uploadAudio(userId, todayDate, audioBuffer);
-        console.log(`   ✅ Uploaded: ${audioUrl}`);
+        let audioUrl = '';
+        try {
+          console.log('   🌐 Uploading to GCS...');
+          audioUrl = await uploadAudio(userId, todayDate, audioBuffer);
+          console.log(`   ✅ Uploaded: ${audioUrl}`);
+        } catch (err) {
+          console.warn(`   ⚠️ GCS upload failed, keeping local copy.`, err instanceof Error ? err.message : String(err));
+        }
+
+        // Cache to tmp for next run
+        if (!existsSync(tmpAudioPath)) {
+          if (!existsSync(tmpDir)) mkdirSync(tmpDir, { recursive: true });
+          writeFileSync(tmpAudioPath, audioBuffer);
+          writeFileSync(tmpMetaPath, JSON.stringify({ chunkDurations, lrc }));
+          console.log(`   💾 Cached to: ${tmpAudioPath}`);
+        }
 
         // Step 4: Create digest record
         // Count existing digests for today to determine the index
