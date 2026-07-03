@@ -10,7 +10,9 @@
 
 1. **Planning:** Create PRD, PDD, and Architecture Design in `/devdocs/` before any implementation.
 2. **Steering:** Log every session in `/.steering/[YYYY-MM-DD] - [Task name]/` containing `requirement.md`, `design.md`, and `tasklist.md`.
-3. **Style:** Follow [Google Style Guides](https://google.github.io/styleguide/).
+3. **Next Actions:** Read `.agents/issues/NEXT.md` **before any task**. It lists open issues by priority. Update issue statuses before and after work.
+4. **Style:** Follow [Google Style Guides](https://google.github.io/styleguide/).
+5. **Git Commit Rule:** Whenever a substantial batch of changes is made to any project in this repo (including new projects added in the future), **always create a git commit** for the changes. Never leave meaningful, related work uncommitted at the end of a session.
 
 ---
 
