@@ -7,6 +7,9 @@ export interface DisplayArticle extends Article {
   userStatus: UserArticle['status'];
   userAddedAt: Date;
   isFavorite?: boolean;
+  socialDraftJa?: string;
+  socialDraftEn?: string;
+  socialStatus?: string;
 }
 
 function getDisplayStatus(a: DisplayArticle): string {
@@ -90,6 +93,42 @@ export function ArticleRow({ article: a }: { article: DisplayArticle }) {
             <details class="summary-expand">
               <summary>Show summary</summary>
               <div class="summary-content">{raw(renderMarkdownSummary(a.summary))}</div>
+            </details>
+          </td>
+        </tr>
+      ) : null}
+      {(a.socialDraftJa || a.socialDraftEn) ? (
+        <tr class="summary-row" data-article-id={a.id}>
+          <td></td>
+          <td colspan={2}>
+            <details class="summary-expand">
+              <summary>Social Draft ▶</summary>
+              <div class="summary-content">
+                {a.socialDraftJa && (
+                  <div style="margin-bottom:.75rem;">
+                    <strong>JA</strong>
+                    <p>{a.socialDraftJa}</p>
+                    <a class="btn-small" href={`https://x.com/intent/tweet?text=${encodeURIComponent(a.socialDraftJa)}`} target="_blank">Post X (JA)</a>
+                    <a class="btn-small" href={`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(a.socialDraftJa || '')}`} target="_blank">Post LinkedIn (JA)</a>
+                  </div>
+                )}
+                {a.socialDraftEn && (
+                  <div>
+                    <strong>EN</strong>
+                    <p>{a.socialDraftEn}</p>
+                    <a class="btn-small" href={`https://x.com/intent/tweet?text=${encodeURIComponent(a.socialDraftEn)}`} target="_blank">Post X (EN)</a>
+                    <a class="btn-small" href={`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(a.socialDraftEn || '')}`} target="_blank">Post LinkedIn (EN)</a>
+                  </div>
+                )}
+                <div style="margin-top:.5rem;">
+                  <label class="social-status-label">Status:</label>
+                  <select class="social-status-select" data-article-id={a.id} onchange={`updateSocialStatus('${a.id}', this)`}>
+                    <option value="draft" selected={a.socialStatus === 'draft' || !a.socialStatus}>Draft</option>
+                    <option value="approved" selected={a.socialStatus === 'approved'}>Approved</option>
+                    <option value="posted" selected={a.socialStatus === 'posted'}>Posted</option>
+                  </select>
+                </div>
+              </div>
             </details>
           </td>
         </tr>

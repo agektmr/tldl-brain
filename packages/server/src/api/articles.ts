@@ -403,4 +403,32 @@ app.patch('/:id', authMiddleware, async (c) => {
   return c.json({ success: true, title: body.title.trim() });
 });
 
+// PATCH /api/articles/:id/social-status - Update social post status (approve/draft/posted)
+app.patch('/:id/social-status', authMiddleware, async (c) => {
+  const userId = c.get('userId');
+  const articleId = c.req.param('id');
+  const body = await c.req.json<{ status?: string }>();
+
+  if (!body.status || !['draft', 'approved', 'posted'].includes(body.status)) {
+    return c.json({ error: 'Invalid status' }, 400);
+  }
+
+  // Verify user owns this article via junction table
+  const userArticleSnapshot = await collections.userArticles
+    .where('userId', '==', userId)
+    .where('articleId', '==', articleId)
+    .limit(1)
+    .get();
+
+  if (userArticleSnapshot.empty) {
+    return c.json({ error: 'Article not found in your list' }, 404);
+  }
+
+  await collections.articles.doc(articleId).update({
+    socialStatus: body.status,
+  });
+
+  return c.json({ success: true, socialStatus: body.status });
+});
+
 export { app as articlesRoutes };

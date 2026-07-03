@@ -32,7 +32,7 @@ async function fetchDashboardData(userId: string) {
       (doc) => doc.data().articleId as string
     );
 
-    const articleMap = new Map<string, Article>();
+    const articleMap = new Map<string, Article & { socialDraftJa?: string; socialDraftEn?: string; socialStatus?: string }>();
     const batchSize = 30;
 
     for (let i = 0; i < articleIds.length; i += batchSize) {
@@ -58,6 +58,9 @@ async function fetchDashboardData(userId: string) {
           addedAt: (data.addedAt as FirebaseFirestore.Timestamp).toDate(),
           errorLog: data.errorLog as string | undefined,
           tags: data.tags as string[] | undefined,
+          socialDraftJa: data.socialDraftJa as string | undefined,
+          socialDraftEn: data.socialDraftEn as string | undefined,
+          socialStatus: data.socialStatus as string | undefined,
         });
       }
     }
@@ -100,7 +103,7 @@ async function fetchDashboardData(userId: string) {
       (doc) => doc.data().articleId as string
     );
 
-    const favArticleMap = new Map<string, Article>();
+    const favArticleMap = new Map<string, Article & { socialDraftJa?: string; socialDraftEn?: string; socialStatus?: string }>();
     for (let i = 0; i < favArticleIds.length; i += 30) {
       const batch = favArticleIds.slice(i, i + 30);
       const snapshot = await collections.articles
@@ -124,6 +127,9 @@ async function fetchDashboardData(userId: string) {
           addedAt: (data.addedAt as FirebaseFirestore.Timestamp).toDate(),
           errorLog: data.errorLog as string | undefined,
           tags: data.tags as string[] | undefined,
+          socialDraftJa: data.socialDraftJa as string | undefined,
+          socialDraftEn: data.socialDraftEn as string | undefined,
+          socialStatus: data.socialStatus as string | undefined,
         });
       }
     }

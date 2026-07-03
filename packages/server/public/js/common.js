@@ -230,3 +230,44 @@ async function deleteArticle(articleId, button) {
     button.textContent = '\u2715';
   }
 }
+
+async function approveSocialDraft(articleId, button) {
+  button.disabled = true;
+  button.textContent = 'Approving\u2026';
+  try {
+    const response = await fetch('/api/articles/' + articleId + '/social-status', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'approved' }),
+    });
+    if (handleAuthError(response)) return;
+    if (response.ok) {
+      button.textContent = 'Approved \u2714';
+      button.disabled = true;
+    } else {
+      throw new Error('Failed');
+    }
+  } catch (e) {
+    alert('Failed to approve. Please try again.');
+    button.disabled = false;
+    button.textContent = 'Approve';
+  }
+}
+
+async function updateSocialStatus(articleId, select) {
+  const status = select.value;
+  select.disabled = true;
+  try {
+    const response = await fetch('/api/articles/' + articleId + '/social-status', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (handleAuthError(response)) return;
+    if (!response.ok) throw new Error('Failed');
+  } catch (e) {
+    alert('Failed to update status. Please try again.');
+  } finally {
+    select.disabled = false;
+  }
+}

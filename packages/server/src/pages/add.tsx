@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { authMiddleware } from '../lib/auth.js';
 import { collections } from '../lib/firestore.js';
 import { normalizeUrl, hashUrl } from '@tldl/shared';
+import { processSync } from '../lib/sync-processor.js';
 import type { Source } from '@tldl/shared';
 import type { AppVariables } from '../lib/types.js';
 import { AddPage } from '../view/add.js';
@@ -111,6 +112,7 @@ app.post('/', authMiddleware, async (c) => {
   let url: string | null = null;
   let title: string | null = null;
   let text: string | null = null;
+  let body: any = null;
   const contentType = c.req.header('Content-Type') || '';
   const acceptHeader = c.req.header('Accept') || '';
   const wantsJson = acceptHeader.includes('application/json') || contentType.includes('application/json');
@@ -126,7 +128,7 @@ app.post('/', authMiddleware, async (c) => {
     const formData = await c.req.parseBody();
     url = (formData['url'] as string) || null;
   } else if (contentType.includes('application/json')) {
-    const body = await c.req.json();
+    body = await c.req.json();
     url = body.url || null;
   }
 
@@ -172,6 +174,7 @@ app.post('/', authMiddleware, async (c) => {
     const existingDoc = existingSnapshot.docs[0];
     if (existingDoc.data().status === 'failed') {
       await existingDoc.ref.update({ status: 'queued', errorLog: '', queuedAt: now });
+      await collections.articles.doc(existingDoc.id).set({ status: 'pending' }, { merge: true });
       if (wantsJson) {
         return c.json({ success: true, message: 'Article re-queued' });
       }
@@ -185,6 +188,7 @@ app.post('/', authMiddleware, async (c) => {
 
   // Use provided title, or fetch from page if not specified
   const sourceTitle = title || (await fetchPageTitle(url));
+  const sourceId = randomUUID();
 
   const source: Omit<Source, 'id'> = {
     userId,
@@ -196,7 +200,32 @@ app.post('/', authMiddleware, async (c) => {
     status: 'queued',
     queuedAt: now,
   };
-  await collections.sources.doc(randomUUID()).set(source);
+  await collections.sources.doc(sourceId).set(source);
+
+  // Instant dashboard visibility
+  await collections.articles.doc(sourceId).set({
+    url,
+    canonicalUrl,
+    urlHash,
+    title: sourceTitle,
+    hostname,
+    status: 'pending',
+    addedAt: now,
+  }, { merge: true });
+  await collections.userArticles.doc().set({
+    userId,
+    articleId: sourceId,
+    status: 'pending',
+    addedAt: now,
+    isFavorite: false,
+  });
+
+  const isSync = c.req.query('sync') === 'true' || (wantsJson && body?.sync === true);
+
+  if (isSync) {
+    const syncResult = await processSync({ id: sourceId, ...source } as Source);
+    return c.json(syncResult, syncResult.success ? 200 : 500);
+  }
 
   if (wantsJson) {
     return c.json({ success: true, message: 'Article added successfully' });
