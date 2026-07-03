@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TLDL Brain — BeerCSS Interactive Mockup</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/beercss@4.0.21/dist/cdn/beer.min.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/beercss@4.0.21/dist/cdn/beer.min.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/material-dynamic-colors@1.1.4/dist/cdn/material-dynamic-colors.min.js"></script>
+  <style>
+    :root, body.light {
+      --primary: #6366f1;
+      --on-primary: #ffffff;
+      --primary-container: #e0e0fc;
+      --on-primary-container: #1d1e5c;
+      --secondary: #8b8db8;
+      --on-secondary: #ffffff;
+      --secondary-container: #e0e2f6;
+      --on-secondary-container: #242647;
+      --tertiary: #b388e0;
+      --on-tertiary: #ffffff;
+      --tertiary-container: #f0e0fc;
+      --on-tertiary-container: #3c1d5c;
+      --error: #ef4444;
+      --on-error: #ffffff;
+      --error-container: #ffdad6;
+      --on-error-container: #410002;
+      --background: #0f0f0f;
+      --on-background: #e0e0e0;
+      --surface: #141414;
+      --on-surface: #e0e0e0;
+      --surface-variant: #1f1f1f;
+      --on-surface-variant: #a0a0a0;
+      --outline: #333333;
+      --outline-variant: #2a2a2a;
+      --shadow: #000000;
+      --scrim: #000000;
+      --inverse-surface: #e0e0e0;
+      --inverse-on-surface: #1f1f1f;
+      --inverse-primary: #a5a6f8;
+      --surface-dim: #0f0f0f;
+      --surface-bright: #2a2a2a;
+      --surface-container-lowest: #0a0a0a;
+      --surface-container-low: #121212;
+      --surface-container: #1a1a1a;
+      --surface-container-high: #222222;
+      --surface-container-highest: #2a2a2a;
+      --active: #6366f1;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* ========== Base ========== */
+    html, body { margin:0; padding:0; }
+
+    /* ========== Login Page ========== */
+    .login-wrapper {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+    .login-wrapper.active { display: flex; }
+    .login-card {
+      background: var(--surface-container);
+      border-radius: 1.5rem;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    .login-card .brand-icon { font-size: 3rem; color: var(--primary); margin-bottom: 0.5rem; }
+    .login-card .brand-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .login-card .brand-subtitle { color: var(--on-surface-variant); margin-bottom: 1.5rem; }
+
+    /* ========== App Shell ========== */
+    .app-shell { display: none; }
+    .app-shell.active { display: block; }
+
+    /* ========== Sidebar ========== */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: 260px;
+      background: var(--surface-container-low);
+      border-right: 1px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      padding: 1rem 1.25rem;
+      overflow-y: auto;
+      z-index: 100;
+    }
+    .sidebar .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      padding: 0.5rem 1rem;
+      color: var(--on-surface);
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .sidebar .nav-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      margin-top: 0.5rem;
+    }
+    .sidebar .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      border-radius: 0.5rem;
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: background 0.15s ease, color 0.15s ease;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      line-height: 1.5;
+    }
+    .sidebar .nav-btn i { width: 1.5rem; text-align: center; flex-shrink: 0; }
+    .sidebar .nav-btn:hover { background: var(--surface-container); color: var(--on-surface); }
+    .sidebar .nav-btn.active { background: rgba(99,102,241,0.08); color: var(--primary); position: relative; }
+    .sidebar .nav-btn.active::before {
+      content: ''; position: absolute; left: 0; top: 4px; bottom: 4px;
+      width: 3px; background: var(--primary); border-radius: 0 2px 2px 0;
+    }
+    .sidebar-footer {
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--outline-variant);
+    }
+    .sidebar-footer .email {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 0.8rem; color: var(--on-surface-variant);
+      margin-bottom: 0.5rem; padding: 0 0.75rem;
+    }
+
+    /* ========== Main Content ========== */
+    .main-area {
+      margin-left: 260px;
+      min-height: 100vh;
+      padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
+      box-sizing: border-box;
+    }
+
+    /* ========== Page transitions ========== */
+    .page-section { display: none; animation: fadeInUp 0.25s ease-out; }
+    .page-section.active { display: block; }
+    @keyframes fadeInUp { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+
+    /* ========== Section header ========== */
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;
+    }
+    .section-title {
+      display: flex; align-items: center; gap: 0.5rem;
+      color: var(--on-surface-variant);
+      font-size: 0.75rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      margin-bottom: 0.35rem;
+    }
+
+    /* ========== Tables ========== */
+    .tldl-table { width: 100%; border-collapse: collapse; }
+    .tldl-table thead th {
+      font-weight: 600; color: var(--on-surface-variant); font-size: 0.75rem;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      padding: 0.5rem 1rem; border-bottom: 1px solid var(--outline-variant);
+      white-space: nowrap; text-align: left;
+    }
+    .tldl-table tbody td {
+      color: var(--on-surface); font-size: 0.9rem;
+      padding: 0.5rem 1rem; border-bottom: 1px solid var(--outline-variant);
+      vertical-align: middle; text-align: left;
+    }
+    .tldl-table tbody tr:hover { background: var(--surface-container); }
+
+    /* ========== Status badges ========== */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.2rem 0.55rem; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.3px;
+    }
+    .status-pending    { background: #2d2a1a; color: #fbbf24; }
+    .status-summarized { background: #142e1e; color: #22c55e; }
+    .status-podcasted  { background: #1a1e3c; color: #a5a6f8; }
+    .status-failed     { background: #2d1f1f; color: #ef4444; }
+    .status-synced     { background: #1a2e1a; color: #4ade80; }
+
+    .meta-text { color: var(--on-surface-variant); font-size: 0.78rem; line-height: 1.4; }
+
+    .fav-btn {
+      color: var(--on-surface-variant); cursor: pointer;
+      background: none; border: none; padding: 0.25rem;
+      transition: color 0.15s ease; display: flex; align-items: center;
+    }
+    .fav-btn:hover { color: #f59e0b; }
+    .fav-btn.active { color: #f59e0b; }
+
+    /* ========== List items ========== */
+    .list-item {
+      display: flex; align-items: flex-start; gap: 1rem;
+      padding: 1rem; background: var(--surface-container-low); border-radius: 0.75rem;
+    }
+    .list-item + .list-item { margin-top: 0.5rem; }
+
+    /* ========== Cards grid ========== */
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main-area { margin-left: 0; }
+      .cards-grid { grid-template-columns: 1fr; }
+    .chip-group { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+
+    .card { min-width: 0; overflow: hidden; }
+    .card .field { min-width: 0; min-inline-size: 0; width: 100%; box-sizing: border-box; }
+    .card .horizontal { flex-wrap: wrap; }
+
+    .summary-row td { padding-top: 0; }
+    .summary-row .summary-expand summary { cursor: pointer; color: var(--on-surface-variant); font-size: 0.85rem; }
+    .summary-row .summary-expand summary:hover { color: var(--primary); }
+
+    .app-fab {
+      position: fixed; bottom: 2rem; right: 2rem;
+      width: 3.5rem; height: 3.5rem; border-radius: 50%;
+      background: var(--primary); color: var(--on-primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 300; text-decoration: none;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      z-index: 200; border: none; cursor: pointer;
+    }
+    .app-fab:hover { transform: translateY(-2px); box-shadow: 0 8px 15px -3px rgba(0,0,0,0.4); }
+
+  </style>
+</head>
+<body class="dark">
+
+<!-- ===== LOGIN PAGE ===== -->
+<div id="login-wrapper" class="login-wrapper active">
+  <div class="login-card">
+    <div class="brand-icon"><i>psychology</i></div>
+    <div class="brand-title">TLDL Brain</div>
+    <div class="brand-subtitle">Too Long; Didn't Listen</div>
+
+    <button class="button primary round large-elevate small-margin">
+      <i>lock</i><span>Sign in with Passkey</span>
+    </button>
+    <button class="button transparent round small-margin">
+      <i>mail</i><span>Continue with Email</span>
+    </button>
+
+    <hr class="small-margin">
+    <p class="small-text" style="color:var(--on-surface-variant);">Don't have an account?</p>
+    <button class="button transparent primary-text small-margin">Create account</button>
+
+    <div style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--outline-variant);">
+      <p class="small-text" style="color:var(--on-surface-variant);">Or try demo mode:</p>
+      <button class="button transparent primary-text" onclick="enterDashboard()">Enter dashboard preview →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP SHELL ===== -->
+<div id="app-shell" class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <a class="brand" href="#" onclick="gotoPage('dashboard'); return false;">
+      <i class="primary-text">psychology</i>
+      <span>TLDL Brain</span>
+    </a>
+
+    <nav class="nav-wrap">
+      <button class="nav-btn active" data-page="dashboard" onclick="gotoPage('dashboard')">
+        <i>dashboard</i>Dashboard
+      </button>
+      <button class="nav-btn" data-page="articles" onclick="gotoPage('articles')">
+        <i>article</i>Articles
+      </button>
+      <button class="nav-btn" data-page="episodes" onclick="gotoPage('episodes')">
+        <i>podcasts</i>Episodes
+      </button>
+      <button class="nav-btn" data-page="feeds" onclick="gotoPage('feeds')">
+        <i>rss_feed</i>RSS Feeds
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="email">agektmr@gmail.com</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+        <button class="button small transparent primary-text">
+          <i>logout</i><span>Sign out</span>
+        </button>
+        <button class="button circle small transparent" onclick="gotoPage('settings')" title="Settings">
+          <i>settings</i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-area">
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <div id="page-dashboard" class="page-section active">
+      <!-- Gemini API Key Warning Banner -->
+      <div class="banner warn" style="margin-bottom: 1.5rem;">
+        <div class="horizontal" style="align-items: flex-start; gap: 0.75rem;">
+          <i class="warning-text" style="margin-top: 0.1rem;">warning</i>
+          <div>
+            <strong>Gemini API key required.</strong>
+            <span class="on-surface-variant-text"> Articles won't be summarized and podcasts won't be generated until you configure a key. </span>
+            <a href="#" class="primary-text" onclick="gotoPage('settings'); return false;" style="text-decoration: underline; cursor: pointer;">Configure now →</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <div class="section-title primary-text">Dashboard</div>
+          <h1 class="large-text bold">Welcome back, Eiji</h1>
+        </div>
+        <button class="button primary round large-elevate">
+          <i>add</i><span>Add Article</span>
+        </button>
+      </div>
+
+      <!-- Recent Articles -->
+      <article class="card surface-container small-elevate medium-round padding medium-margin-bottom">
+        <div class="section-header">
+          <h2 class="small-text bold">Recent Articles</h2>
+          <a href="#" class="link primary-text small-text" onclick="gotoPage('articles'); return false;">View all →</a>
+        </div>
+        <table class="tldl-table">
+          <thead><tr><th style="width:40px"></th><th>Title</th><th style="width:120px">Status</th><th style="width:52px"></th></tr></thead>
+          <tbody>
+            <tr>
+              <td><button class="fav-btn active"><i>star</i></button></td>
+              <td><div>Passkeys vs FedCM: identity in 2026</div><div class="meta-text">developer.mozilla.org</div></td>
+              <td><span class="status-badge status-summarized">Summarized</span></td>
+              <td><button class="button small transparent primary-text"><i>open_in_new</i></button></td>
+            </tr>
+            <tr>
+              <td><button class="fav-btn"><i>star_border</i></button></td>
+              <td><div>The Reinheitsgebot of CSS frameworks</div><div class="meta-text">github.com/beercss</div></td>
+              <td><span class="status-badge status-pending">Pending</span></td>
+              <td><button class="button small transparent primary-text"><i>open_in_new</i></button></td>
+            </tr>
+            <tr>
+              <td><button class="fav-btn"><i>star_border</i></button></td>
+              <td><div>WebAuthn Level 3 deep dive</div><div class="meta-text">fidoalliance.org</div></td>
+              <td><span class="status-badge status-podcasted">Podcasted</span></td>
+              <td><button class="button small transparent primary-text"><i>open_in_new</i></button></td>
+            </tr>
+            <tr>
+              <td><button class="fav-btn active"><i>star</i></button></td>
+              <td><div>Material Design 3 Expressive announced</div><div class="meta-text">material.io</div></td>
+              <td><span class="status-badge status-failed">Failed</span></td>
+              <td><button class="button small transparent primary-text"><i>open_in_new</i></button></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- RSS Feed Entries -->
+      <article class="card surface-container small-elevate medium-round padding medium-margin-bottom">
+        <div class="section-header">
+          <h2 class="small-text bold">RSS Feed Entries</h2>
+          <a href="#" class="link primary-text small-text" onclick="gotoPage('feeds'); return false;">Manage feeds →</a>
+        </div>
+        <div>
+          <div class="list-item">
+            <div class="max"><div class="bold">FedCM and the future of third-party cookies</div><div class="meta-text">Chromium Blog • 2 hours ago</div></div>
+            <div class="horizontal" style="gap:0.5rem;">
+              <span class="badge error small">New</span>
+              <button class="button small circle transparent primary-text" title="Add to articles"><i>add</i></button>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="max"><div class="bold">BeerCSS v4.0 ships M3 Expressive</div><div class="meta-text">GitHub Releases • 5 hours ago</div></div>
+            <button class="button small circle transparent primary-text" title="Add to articles"><i>add</i></button>
+          </div>
+          <div class="list-item">
+            <div class="max"><div class="bold">Hono v4 — The web framework for the edge</div><div class="meta-text">Hono.dev • 1 day ago</div></div>
+            <div class="horizontal" style="gap:0.5rem;">
+              <span class="badge error small">New</span>
+              <button class="button small circle transparent primary-text" title="Add to articles"><i>add</i></button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Digests & Favorites -->
+      <div class="cards-grid">
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="section-header">
+            <h2 class="small-text bold">Recent Digests</h2>
+            <a href="#" class="link primary-text small-text" onclick="gotoPage('episodes'); return false;">All →</a>
+          </div>
+          <div>
+            <div class="list-item">
+              <button class="button circle small transparent primary-text"><i>play_arrow</i></button>
+              <div class="max">
+                <div class="small-text bold">June 28 Daily Digest</div>
+                <div class="meta-text">3 articles • 12 min</div>
+              </div>
+              <button class="fav-btn active"><i>star</i></button>
+            </div>
+            <div class="list-item">
+              <button class="button circle small transparent primary-text"><i>play_arrow</i></button>
+              <div class="max">
+                <div class="small-text bold">June 27 Daily Digest</div>
+                <div class="meta-text">5 articles • 18 min</div>
+              </div>
+              <button class="fav-btn"><i>star_border</i></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="section-header">
+            <h2 class="small-text bold">Favorites</h2>
+          </div>
+          <div>
+            <div class="list-item">
+              <i class="primary-text">article</i>
+              <div class="max">
+                <div class="small-text bold">Passkeys vs FedCM: identity in 2026</div>
+                <div class="meta-text">Article</div>
+              </div>
+            </div>
+            <div class="list-item">
+              <i class="primary-text">podcasts</i>
+              <div class="max">
+                <div class="small-text bold">June 28 Daily Digest</div>
+                <div class="meta-text">Episode</div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ===== ARTICLES PAGE ===== -->
+    <div id="page-articles" class="page-section">
+      <div class="section-header">
+        <div>
+          <div class="section-title primary-text">Articles</div>
+          <h1 class="large-text bold">Your Articles</h1>
+        </div>
+        <div class="horizontal" style="gap:0.75rem">
+          <div class="field label prefix small-round border surface-container-low" style="min-width:220px">
+            <i>search</i><input type="text" placeholder="Search articles..."><label>Search</label>
+          </div>
+          <button class="button primary round"><i>add</i><span>Add</span></button>
+        </div>
+      </div>
+
+      <div class="chip-group">
+        <button class="chip fill primary">All</button>
+        <button class="chip border">Pending</button>
+        <button class="chip border">Summarized</button>
+        <button class="chip border">Podcasted</button>
+        <button class="chip border">Failed</button>
+        <button class="chip border">Favorites</button>
+      </div>
+
+      <article class="card surface-container medium-elevate medium-round padding">
+        <table class="tldl-table">
+          <thead><tr><th style="width:40px"></th><th>Title</th><th>Source</th><th style="width:110px">Status</th><th style="width:100px">Added</th><th style="width:52px"></th></tr></thead>
+          <tbody>
+            <tr>
+              <td><button class="fav-btn active"><i>star</i></button></td>
+              <td>Passkeys vs FedCM: identity in 2026</td>
+              <td><div class="meta-text">developer.mozilla.org</div></td>
+              <td><span class="status-badge status-summarized">Summarized</span></td>
+              <td><div class="meta-text">Jun 28</div></td>
+              <td><button class="button small transparent primary-text"><i>open_in_new</i></button></td>
+            </tr>
+            <tr class="summary-row">
+              <td></td>
+              <td colspan="5">
+                <details class="summary-expand">
+                  <summary class="primary-text">Show summary</summary>
+                  <div style="padding: 0.5rem 0 1rem;">
+                    <p>Passkeys are a replacement for passwords that use public-key cryptography to authenticate users. WebAuthn Level 3 introduces enterprise attestation and hybrid transport for broader enterprise adoption.</p>
+                    <a href="#" class="link primary-text small-text">View summary →</a>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr class="summary-row">
+              <td></td>
+              <td colspan="5">
+                <details class="summary-expand">
+                  <summary class="primary-text">Social Draft</summary>
+                  <div style="padding: 0.75rem 0 0.5rem;">
+                    <div style="margin-bottom: 1rem;">
+                      <div class="horizontal" style="gap:0.5rem; align-items:center; margin-bottom:0.5rem;">
+                        <strong class="small-text">JA</strong>
+                        <div class="max"></div>
+                        <button class="button small border" title="Post X (JA)"><img src="icons/x.svg" width="20" height="20" alt="Xで共有"></button>
+                        <button class="button small border" title="Post LinkedIn (JA)"><img src="icons/linkedin.svg" width="20" height="20" alt="LinkedInで共有"></button>
+                      </div>
+                      <p class="small-text on-surface-variant-text" style="margin:0; line-height:1.5;">PasskeyとFedCMの違いを解説。WebAuthnレベル3の新機能にも触れます。</p>
+                    </div>
+                    <div>
+                      <div class="horizontal" style="gap:0.5rem; align-items:center; margin-bottom:0.5rem;">
+                        <strong class="small-text">EN</strong>
+                        <div class="max"></div>
+                        <button class="button small border" title="Post X (EN)"><img src="icons/x.svg" width="20" height="20" alt="Xで共有"></button>
+                        <button class="button small border" title="Post LinkedIn (EN)"><img src="icons/linkedin.svg" width="20" height="20" alt="LinkedInで共有"></button>
+                      </div>
+                      <p class="small-text on-surface-variant-text" style="margin:0; line-height:1.5;">Understanding the differences between Passkeys and FedCM, and the new WebAuthn Level 3 features.</p>
+                    </div>
+                    <div class="horizontal" style="gap:0.5rem; align-items:center; margin-top: 0.75rem;">
+                      <div class="max"></div>
+                      <select class="border small-round small-text">
+                        <option>Draft</option>
+                        <option selected>Approved</option>
+                        <option>Posted</option>
+                      </select>
+                    </div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr><td><button class="fav-btn"><i>star_border</i></button></td><td>The Reinheitsgebot of CSS frameworks</td><td><div class="meta-text">github.com</div></td><td><span class="status-badge status-pending">Pending</span></td><td><div class="meta-text">Jun 28</div></td><td><button class="button small transparent primary-text"><i>open_in_new</i></button></td></tr>
+            <tr><td><button class="fav-btn"><i>star_border</i></button></td><td>WebAuthn Level 3 deep dive</td><td><div class="meta-text">fidoalliance.org</div></td><td><span class="status-badge status-podcasted">Podcasted</span></td><td><div class="meta-text">Jun 27</div></td><td><button class="button small transparent primary-text"><i>open_in_new</i></button></td></tr>
+            <tr><td><button class="fav-btn active"><i>star</i></button></td><td>Material Design 3 Expressive announced</td><td><div class="meta-text">material.io</div></td><td><span class="status-badge status-failed">Failed</span></td><td><div class="meta-text">Jun 26</div></td><td><button class="button small transparent primary-text"><i>open_in_new</i></button></td></tr>
+            <tr><td><button class="fav-btn"><i>star_border</i></button></td><td>Digital Identity Wallet deep dive</td><td><div class="meta-text">iif.org</div></td><td><span class="status-badge status-summarized">Summarized</span></td><td><div class="meta-text">Jun 25</div></td><td><button class="button small transparent primary-text"><i>open_in_new</i></button></td></tr>
+          </tbody>
+        </table>
+        <div class="center-align padding">
+          <button class="button transparent">Load more</button>
+        </div>
+      </article>
+    </div>
+
+    <!-- ===== EPISODES PAGE ===== -->
+    <div id="page-episodes" class="page-section">
+      <div class="section-header">
+        <div>
+          <div class="section-title primary-text">Episodes</div>
+          <h1 class="large-text bold">Your Digests</h1>
+        </div>
+      </div>
+
+      <div class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));">
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="horizontal" style="gap:1rem; align-items:flex-start;">
+            <div class="center-align middle-align" style="width:56px;height:56px; background:var(--primary-container); border-radius:50%; flex-shrink:0;">
+              <button class="button circle small primary"><i>play_arrow</i></button>
+            </div>
+            <div class="max">
+              <div class="bold">June 28 Daily Digest</div>
+              <div class="meta-text">3 articles • 12 min • generated 2h ago</div>
+              <div class="horizontal small-margin-top" style="gap:0.4rem; flex-wrap:wrap;">
+                <span class="chip small border">Passkeys</span><span class="chip small border">FedCM</span><span class="chip small border">WebAuthn</span>
+              </div>
+            </div>
+            <button class="fav-btn active"><i>star</i></button>
+          </div>
+        </article>
+
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="horizontal" style="gap:1rem; align-items:flex-start;">
+            <div class="center-align middle-align" style="width:56px;height:56px; background:var(--primary-container); border-radius:50%; flex-shrink:0;">
+              <button class="button circle small primary"><i>play_arrow</i></button>
+            </div>
+            <div class="max">
+              <div class="bold">June 27 Daily Digest</div>
+              <div class="meta-text">5 articles • 18 min • generated 1d ago</div>
+              <div class="horizontal small-margin-top" style="gap:0.4rem; flex-wrap:wrap;">
+                <span class="chip small border">CSS</span><span class="chip small border">Material Design</span><span class="chip small border">Identity</span>
+              </div>
+            </div>
+            <button class="fav-btn"><i>star_border</i></button>
+          </div>
+        </article>
+
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="horizontal" style="gap:1rem; align-items:flex-start;">
+            <div class="center-align middle-align" style="width:56px;height:56px; background:var(--primary-container); border-radius:50%; flex-shrink:0;">
+              <button class="button circle small primary"><i>play_arrow</i></button>
+            </div>
+            <div class="max">
+              <div class="bold">June 26 Daily Digest</div>
+              <div class="meta-text">4 articles • 15 min • generated 2d ago</div>
+              <div class="horizontal small-margin-top" style="gap:0.4rem; flex-wrap:wrap;">
+                <span class="chip small border">Identity</span><span class="chip small border">VC</span>
+              </div>
+            </div>
+            <button class="fav-btn"><i>star_border</i></button>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ===== RSS FEEDS PAGE ===== -->
+    <div id="page-feeds" class="page-section">
+      <div class="section-header">
+        <div>
+          <div class="section-title primary-text">RSS Feeds</div>
+          <h1 class="large-text bold">Feed Sources</h1>
+        </div>
+      </div>
+
+      <article class="card surface-container small-elevate medium-round padding medium-margin-bottom">
+        <div class="horizontal" style="gap:0.75rem;">
+          <div class="field label suffix border small-round max">
+            <input type="url" placeholder="https://example.com/feed.xml"><label>Feed URL</label><i>link</i>
+          </div>
+          <button class="button primary round"><i>add</i><span>Add Feed</span></button>
+        </div>
+      </article>
+
+      <article class="card surface-container small-elevate medium-round padding">
+        <div class="section-header"><h2 class="small-text bold">Subscribed</h2></div>
+        <div>
+          <div class="list-item">
+            <div class="max"><div class="bold">Chromium Blog</div><div class="meta-text">chromium.blogspot.com • Last fetched 2h ago</div></div>
+            <span class="status-badge status-synced">Synced</span>
+            <button class="button small transparent error-text"><i>delete</i></button>
+          </div>
+          <div class="list-item">
+            <div class="max"><div class="bold">Hono.dev</div><div class="meta-text">hono.dev/feed • Last fetched 5h ago</div></div>
+            <span class="status-badge status-synced">Synced</span>
+            <button class="button small transparent error-text"><i>delete</i></button>
+          </div>
+          <div class="list-item">
+            <div class="max"><div class="bold">BeerCSS Releases</div><div class="meta-text">github.com/beercss • Failed 1d ago</div></div>
+            <span class="status-badge status-failed">Failed</span>
+            <button class="button small transparent error-text"><i>delete</i></button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- ===== SETTINGS PAGE ===== -->
+    <div id="page-settings" class="page-section">
+      <div class="section-header">
+        <div>
+          <div class="section-title primary-text">Settings</div>
+          <h1 class="large-text bold">Preferences</h1>
+        </div>
+      </div>
+
+      <div class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="section-header">
+            <h2 class="small-text bold">Podcast</h2>
+            <i class="primary-text">podcasts</i>
+          </div>
+          <div class="vertical medium-space">
+            <div class="field label suffix border small-round">
+              <input type="number" value="7"><label>Daily digest time (hour, 0–23)</label><i>schedule</i>
+            </div>
+            <div class="field label suffix border small-round">
+              <select><option>Kore</option><option>Alloy</option><option>Echo</option><option>Fable</option><option>Onyx</option><option>Nova</option><option>Shimmer</option></select>
+              <label>Voice</label><i>mic</i>
+            </div>
+            <div class="field label suffix border small-round">
+              <select><option>Japanese</option><option>English</option></select>
+              <label>Language</label><i>language</i>
+            </div>
+          </div>
+        </article>
+
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="section-header"><h2 class="small-text bold">Webhook Providers</h2><i class="primary-text">webhook</i></div>
+          <div>
+            <div class="list-item">
+              <i>link</i>
+              <div class="max"><div class="small-text bold">Resend</div><div class="meta-text">Configured</div></div>
+              <button class="button small border primary-text">Edit</button>
+            </div>
+            <div class="list-item">
+              <i>link</i>
+              <div class="max"><div class="small-text bold">Pipedream</div><div class="meta-text">Not configured</div></div>
+              <button class="button small border primary-text">Add</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="section-header"><h2 class="small-text bold">Appearance</h2><i class="primary-text">palette</i></div>
+          <nav class="no-space">
+            <label class="radio"><input type="radio" name="theme" checked><span>Dark</span></label>
+            <label class="radio"><input type="radio" name="theme"><span>Light</span></label>
+            <label class="radio"><input type="radio" name="theme"><span>Auto</span></label>
+          </nav>
+        </article>
+
+        <article class="card surface-container small-elevate medium-round padding">
+          <div class="section-header"><h2 class="small-text bold">Account</h2><i class="primary-text">account_circle</i></div>
+          <div class="vertical small-space">
+            <div class="field label border small-round">
+              <input type="text" value="agektmr@gmail.com" readonly><label>Email</label>
+            </div>
+            <div class="horizontal">
+              <button class="button elevated small"><i>token</i><span>Regenerate</span></button>
+              <button class="button border error-text small"><i>delete</i><span>Delete</span></button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="medium-margin-top right-align">
+        <button class="button primary round large"><i>save</i><span>Save Settings</span></button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Floating Action Button -->
+<a href="#" class="app-fab" title="Add Article" onclick="alert('FAB: Add Article'); return false;"
+   style="position:fixed; bottom:2rem; right:2rem; width:3.5rem; height:3.5rem; border-radius:50%; background:var(--primary); color:var(--on-primary); display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:300; text-decoration:none; box-shadow:0 4px 6px -1px rgba(0,0,0,0.3); transition:transform 0.15s, box-shadow 0.15s; z-index:200; cursor:pointer;">+</a>
+
+<script>
+  function gotoPage(name) {
+    const loginWrapper = document.getElementById('login-wrapper');
+    const appShell = document.getElementById('app-shell');
+
+    if (name === 'login') {
+      loginWrapper.classList.add('active');
+      appShell.classList.remove('active');
+    } else {
+      loginWrapper.classList.remove('active');
+      appShell.classList.add('active');
+      document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-'+name);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      const navBtn = document.querySelector('.nav-btn[data-page="'+name+'"]');
+      if (navBtn) navBtn.classList.add('active');
+    }
+    window.scrollTo(0,0);
+  }
+
+  function enterDashboard() { gotoPage('dashboard'); }
+</script>
+
+</body>
+</html>

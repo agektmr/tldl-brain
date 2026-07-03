@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TLDL Brain — BeerCSS Design Mock</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/beercss@4.0.21/dist/cdn/beer.min.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/beercss@4.0.21/dist/cdn/beer.min.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/material-dynamic-colors@1.1.4/dist/cdn/material-dynamic-colors.min.js"></script>
+  <style>
+    /* TLDL Brain indigo override on BeerCSS tokens */
+    :root, body.light {
+      --primary: #6366f1;
+      --on-primary: #ffffff;
+      --primary-container: #e0e0fc;
+      --on-primary-container: #1d1e5c;
+      --secondary: #8b8db8;
+      --on-secondary: #ffffff;
+      --secondary-container: #e0e2f6;
+      --on-secondary-container: #242647;
+      --tertiary: #b388e0;
+      --on-tertiary: #ffffff;
+      --tertiary-container: #f0e0fc;
+      --on-tertiary-container: #3c1d5c;
+      --error: #ef4444;
+      --on-error: #ffffff;
+      --error-container: #ffdad6;
+      --on-error-container: #410002;
+      --background: #0f0f0f;
+      --on-background: #e0e0e0;
+      --surface: #141414;
+      --on-surface: #e0e0e0;
+      --surface-variant: #1f1f1f;
+      --on-surface-variant: #a0a0a0;
+      --outline: #333333;
+      --outline-variant: #2a2a2a;
+      --shadow: #000000;
+      --scrim: #000000;
+      --inverse-surface: #e0e0e0;
+      --inverse-on-surface: #1f1f1f;
+      --inverse-primary: #a5a6f8;
+      --surface-dim: #0f0f0f;
+      --surface-bright: #2a2a2a;
+      --surface-container-lowest: #0a0a0a;
+      --surface-container-low: #121212;
+      --surface-container: #1a1a1a;
+      --surface-container-high: #222222;
+      --surface-container-highest: #2a2a2a;
+      --active: #6366f1;
+      --overlay: rgba(0,0,0,0.7);
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Custom layout helpers for sidebar */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--surface-container-low);
+      border-right: 1px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      padding: 1rem;
+      gap: 0.5rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .sidebar .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+      padding: 0.5rem 0.75rem;
+      color: var(--on-surface);
+    }
+    .sidebar .nav-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .sidebar .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 0.5rem;
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sidebar .nav-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .sidebar .nav-btn.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--outline-variant);
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+    }
+    .sidebar-footer .email {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0.5rem;
+    }
+
+    .main-area {
+      padding: 1.5rem 2rem;
+      max-width: 1200px;
+    }
+
+    /* Hack:BeerCSS tableで独自のスタイルを追加 */
+    .tldl-table thead th {
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .tldl-table tbody td {
+      color: var(--on-surface);
+      font-size: 0.9rem;
+      padding: 0.75rem 1rem;
+    }
+    .tldl-table tbody tr:hover {
+      background: var(--surface-container);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .status-pending   { background: var(--surface-container-high); color: #f59e0b; }
+    .status-summarized{ background: #142e1e; color: #22c55e; }
+    .status-podcasted { background: #1a1e3c; color: #a5a6f8; }
+    .status-failed    { background: #2d1f1f; color: #ef4444; }
+
+    .meta-text {
+      color: var(--on-surface-variant);
+      font-size: 0.8rem;
+      margin-top: 0.15rem;
+    }
+
+    .fav-btn {
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0.25rem;
+    }
+    .fav-btn.active { color: #f59e0b; }
+
+    /* Section header */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body class="dark">
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar surface-container-low left-align">
+    <div class="brand">
+      <i>psychology</i>
+      <span>TLDL Brain</span>
+    </div>
+    <nav class="nav-wrap">
+      <a href="#dashboard" class="nav-btn active">
+        <i>dashboard</i>
+        Dashboard
+      </a>
+      <a href="#articles" class="nav-btn">
+        <i>article</i>
+        Articles
+      </a>
+      <a href="#episodes" class="nav-btn">
+        <i>podcasts</i>
+        Episodes
+      </a>
+      <a href="#feeds" class="nav-btn">
+        <i>rss_feed</i>
+        RSS Feeds
+      </a>
+      <a href="#settings" class="nav-btn">
+        <i>settings</i>
+        Settings
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="email">eiji@example.com</div>
+      <button class="button small transparent primary-text">
+        <i>logout</i>
+        <span>Log out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-area">
+    <!-- Header -->
+    <div class="section-header">
+      <div>
+        <h5 class="small-text primary-text">Dashboard</h5>
+        <h1 class="large-text">Welcome back, Eiji</h1>
+      </div>
+      <div class="horizontal" style="gap:0.75rem">
+        <button class="button primary round small-elevate">
+          <i>add</i>
+          <span>Add Article</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Recent Articles -->
+    <article class="card surface-container small-elevate small-round padding medium-margin-bottom">
+      <div class="section-header">
+        <h2 class="small-text">Recent Articles</h2>
+        <a href="#articles" class="link primary-text small-text">View all →</a>
+      </div>
+
+      <table class="border left-align tldl-table">
+        <thead>
+          <tr>
+            <th style="width:36px"></th>
+            <th>Title</th>
+            <th style="width:120px">Status</th>
+            <th style="width:64px">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="surface-container-low">
+          <tr>
+            <td><button class="fav-btn active"><i>star</i></button></td>
+            <td>
+              <div>Passkeys vs FedCM: identity in 2026</div>
+              <div class="meta-text">developer.mozilla.org</div>
+            </td>
+            <td><span class="status-badge status-summarized">Summarized</span></td>
+            <td>
+              <button class="button transparent primary-text small" title="Open"><i>open_in_new</i></button>
+            </td>
+          </tr>
+          <tr>
+            <td><button class="fav-btn"><i>star</i></button></td>
+            <td>
+              <div>The Reinheitsgebot of CSS frameworks</div>
+              <div class="meta-text">github.com/beercss</div>
+            </td>
+            <td><span class="status-badge status-pending">Pending</span></td>
+            <td>
+              <button class="button transparent primary-text small" title="Open"><i>open_in_new</i></button>
+            </td>
+          </tr>
+          <tr>
+            <td><button class="fav-btn"><i>star</i></button></td>
+            <td>
+              <div>WebAuthn Level 3 deep dive</div>
+              <div class="meta-text">fidoalliance.org</div>
+            </td>
+            <td><span class="status-badge status-podcasted">Podcasted</span></td>
+            <td>
+              <button class="button transparent primary-text small" title="Open"><i>open_in_new</i></button>
+            </td>
+          </tr>
+          <tr>
+            <td><button class="fav-btn active"><i>star</i></button></td>
+            <td>
+              <div>Material Design 3 Expressive announced</div>
+              <div class="meta-text">material.io</div>
+            </td>
+            <td><span class="status-badge status-failed">Failed</span></td>
+            <td>
+              <button class="button transparent primary-text small" title="Open"><i>open_in_new</i></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+
+    <!-- RSS Feed Entries -->
+    <article class="card surface-container small-elevate small-round padding medium-margin-bottom">
+      <div class="section-header">
+        <h2 class="small-text">RSS Feed Entries</h2>
+        <a href="#feeds" class="link primary-text small-text">Manage feeds →</a>
+      </div>
+
+      <div class="vertical medium-space">
+        <div class="horizontal padding small-round surface-container-low" style="align-items:flex-start; gap:1rem;">
+          <button class="fav-btn active"><i>star</i></button>
+          <div class="max">
+            <div class="bold">FedCM and the future of third-party cookies</div>
+            <div class="meta-text">Chromium Blog • 2 hours ago</div>
+          </div>
+          <span class="badge primary small">New</span>
+        </div>
+
+        <div class="horizontal padding small-round surface-container-low" style="align-items:flex-start; gap:1rem;">
+          <button class="fav-btn"><i>star</i></button>
+          <div class="max">
+            <div class="bold">BeerCSS v4.0 ships M3 Expressive</div>
+            <div class="meta-text">GitHub Releases • 5 hours ago</div>
+          </div>
+        </div>
+
+        <div class="horizontal padding small-round surface-container-low" style="align-items:flex-start; gap:1rem;">
+          <button class="fav-btn"><i>star</i></button>
+          <div class="max">
+            <div class="bold">Hono v4 — The web framework for the edge</div>
+            <div class="meta-text">Hono.dev • 1 day ago</div>
+          </div>
+          <span class="badge primary small">New</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- Digests & Favorites Row -->
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1.5rem; margin-bottom:1.5rem;">
+      <!-- Recent Digests -->
+      <article class="card surface-container small-elevate small-round padding">
+        <div class="section-header">
+          <h2 class="small-text">Recent Digests</h2>
+          <a href="#episodes" class="link primary-text small-text">All →</a>
+        </div>
+        <div class="vertical small-space">
+          <div class="horizontal middle-align padding small-round surface-container-low" style="gap:1rem">
+            <button class="button circle small transparent primary-text"><i>play_arrow</i></button>
+            <div class="max">
+              <div class="small-text bold">June 28 Daily Digest</div>
+              <div class="meta-text">3 articles • 12 min</div>
+            </div>
+            <button class="fav-btn active"><i>star</i></button>
+          </div>
+          <div class="horizontal middle-align padding small-round surface-container-low" style="gap:1rem">
+            <button class="button circle small transparent primary-text"><i>play_arrow</i></button>
+            <div class="max">
+              <div class="small-text bold">June 27 Daily Digest</div>
+              <div class="meta-text">5 articles • 18 min</div>
+            </div>
+            <button class="fav-btn"><i>star</i></button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Favorites -->
+      <article class="card surface-container small-elevate small-round padding">
+        <div class="section-header">
+          <h2 class="small-text">Favorites</h2>
+        </div>
+        <div class="vertical small-space">
+          <div class="horizontal middle-align padding small-round surface-container-low" style="gap:1rem">
+            <i class="primary-text">article</i>
+            <div class="max">
+              <div class="small-text bold">Passkeys vs FedCM: identity in 2026</div>
+              <div class="meta-text">Article</div>
+            </div>
+          </div>
+          <div class="horizontal middle-align padding small-round surface-container-low" style="gap:1rem">
+            <i class="primary-text">podcasts</i>
+            <div class="max">
+              <div class="small-text bold">June 28 Daily Digest</div>
+              <div class="meta-text">Episode</div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Settings Card -->
+    <article class="card surface-container small-elevate small-round padding medium-margin-bottom">
+      <div class="section-header">
+        <h2 class="small-text">Settings</h2>
+      </div>
+      <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:1rem;">
+        <div class="field label suffix border small-round">
+          <input type="number" value="7">
+          <label>Podcast time (AM)</label>
+          <i>schedule</i>
+        </div>
+        <div class="field label suffix border small-round">
+          <select>
+            <option>Kore</option>
+            <option>Alloy</option>
+            <option>Echo</option>
+          </select>
+          <label>Voice</label>
+          <i>mic</i>
+        </div>
+        <div class="field label suffix border small-round">
+          <select>
+            <option>Japanese</option>
+            <option>English</option>
+          </select>
+          <label>Language</label>
+          <i>language</i>
+        </div>
+      </div>
+      <div class="medium-margin-top">
+        <button class="button primary round">Save Settings</button>
+      </div>
+    </article>
+  </main>
+</div>
+
+</body>
+</html>
