@@ -2,13 +2,13 @@
   "EXTENSION_ID": "cgohlcphddhfaiejjbjocmohngcjgnoe",
   "ALLOWED_ORIGINS": [
     "http://localhost:8080",
-    "https://tldl.agektmr.com"
+    "https://tldl.agektmr.dev"
   ],
   "ALLOWED_ORIGIN_PATTERNS": [
-    "^https://[a-z0-9-]+\\.agektmr\\.com$"
+    "^https://[a-z0-9-]+\\\\.agektmr\\\\.dev$"
   ],
   "MANIFEST_URL_PATTERNS": [
     "http://localhost:8080/*",
-    "https://tldl.agektmr.com/*"
+    "https://tldl.agektmr.dev/*"
   ]
 }

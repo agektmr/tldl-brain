@@ -154,11 +154,15 @@ export const WIKI_DIRS = {
  *   wikiPath('u1', 'podcastAudio')        -> 'u1/podcast/audio'
  */
 export function wikiPath(userId: string, sub: keyof typeof WIKI_DIRS, file?: string): string {
-  const base = `${userId}/${WIKI_DIRS[sub]}`;
+  const base = process.env.WIKI_FLAT_STRUCTURE === 'true'
+    ? WIKI_DIRS[sub]
+    : `${userId}/${WIKI_DIRS[sub]}`;
   return file ? `${base}/${file}` : base;
 }
 
 /** Per-user wiki root file (e.g. index.md, log.md). */
 export function wikiUserFile(userId: string, file: string): string {
-  return `${userId}/${file}`;
+  return process.env.WIKI_FLAT_STRUCTURE === 'true'
+    ? file
+    : `${userId}/${file}`;
 }

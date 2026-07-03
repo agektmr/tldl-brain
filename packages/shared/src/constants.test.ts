@@ -63,7 +63,7 @@ describe('Constants', () => {
 
   describe('GCS Settings', () => {
     it('should have valid bucket name', () => {
-      expect(GCS_BUCKET).toBe('tldl-podcasts');
+      expect(GCS_BUCKET).toBe('tldl-brain-podcasts');
     });
   });
 
