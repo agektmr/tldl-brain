@@ -69,7 +69,7 @@ async function drainNext(userId: string): Promise<void> {
   if (!next) return;
   try {
     const executionName = await executeJob(next.type, {
-      FORCE_USER_ID: userId,
+      JOB_USER_ID: userId,
       JOB_RUN_ID: next.id,
     });
     if (executionName) {

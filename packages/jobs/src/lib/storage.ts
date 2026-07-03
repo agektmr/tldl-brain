@@ -3,9 +3,9 @@ import { GCS_BUCKET, GCS_SUMMARIES_BUCKET } from '@tldl/shared';
 import * as fs from 'fs';
 import * as path from 'path';
 
-const isEmulator = !!process.env.FIRESTORE_EMULATOR_HOST;
+const isLocalRun = process.env.LOCAL_JOB_RUN === 'true';
 
-const storage = new Storage();
+const storage = new Storage({ projectId: process.env.GOOGLE_CLOUD_PROJECT || 'tldl-brain' });
 const bucket = storage.bucket(GCS_BUCKET);
 const summariesBucket = storage.bucket(GCS_SUMMARIES_BUCKET);
 
@@ -18,17 +18,6 @@ export async function uploadAudio(
   const timestamp = new Date().toISOString().replace(/[:.]/g, '').slice(11, 17); // HHMMSS
   const filename = `podcasts/${userId}/${date}-${timestamp}.mp3`;
 
-  if (isEmulator) {
-    // Local mode: save to /tmp instead of GCS
-    const localPath = path.join('/tmp/tldl-podcasts', filename);
-    const dir = path.dirname(localPath);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(localPath, audioBuffer);
-    console.log(`   📁 [LOCAL] Saved to ${localPath}`);
-    return `file://${localPath}`;
-  }
-
-  // Production: upload to GCS
   const file = bucket.file(filename);
 
   await file.save(audioBuffer, {
@@ -36,6 +25,7 @@ export async function uploadAudio(
     metadata: {
       cacheControl: 'public, max-age=31536000',
     },
+    resumable: false,
   });
 
   // Note: Public access is configured at bucket level via IAM
@@ -48,7 +38,7 @@ export async function uploadSummary(
   gcsPath: string,
   markdown: string
 ): Promise<string> {
-  if (isEmulator) {
+  if (isLocalRun) {
     const localPath = path.join('/tmp/tldl-summaries', gcsPath);
     const dir = path.dirname(localPath);
     fs.mkdirSync(dir, { recursive: true });
@@ -69,7 +59,7 @@ export async function uploadSummary(
 }
 
 export async function fetchSummary(gcsPath: string): Promise<string> {
-  if (isEmulator) {
+  if (isLocalRun) {
     const localPath = path.join('/tmp/tldl-summaries', gcsPath);
     return fs.readFileSync(localPath, 'utf-8');
   }

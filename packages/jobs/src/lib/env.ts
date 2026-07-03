@@ -8,9 +8,9 @@ const envPath = resolve(__dirname, '../../../../.env');
 
 dotenv.config({ path: envPath, override: process.env.NODE_ENV !== 'production' });
 
-// Only use emulator in development if not explicitly set
-if (process.env.NODE_ENV !== 'production' && !process.env.FIRESTORE_EMULATOR_HOST) {
-  // Default to emulator in dev mode for convenience
+// Only use emulator in development if no production Firestore config is present
+if (process.env.NODE_ENV !== 'production' && !process.env.FIRESTORE_EMULATOR_HOST && !process.env.GOOGLE_APPLICATION_CREDENTIALS && !process.env.GOOGLE_CLOUD_PROJECT) {
+  // Default to emulator in dev mode for convenience when no real credentials present
   process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8081';
 }
 
