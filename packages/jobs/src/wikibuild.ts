@@ -286,11 +286,35 @@ async function main() {
           }
 
           await doc.ref.update({ status: 'processed', processedAt: new Date() });
+          // Keep legacy articles/user_articles in sync so the dashboard reflects completion
+          await collections.articles.doc(doc.id).set({
+            status: 'summarized',
+            summary: extraction.summary,
+            socialDraftJa: extraction.socialDraftJa,
+            socialDraftEn: extraction.socialDraftEn,
+          }, { merge: true });
+          const uaSnap = await collections.userArticles
+            .where('articleId', '==', doc.id)
+            .where('userId', '==', userId)
+            .limit(1)
+            .get();
+          if (!uaSnap.empty) {
+            await uaSnap.docs[0].ref.update({ status: 'pending' });
+          }
           processed++;
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           console.error(`   ❌ Failed: ${msg}`);
           await doc.ref.update({ status: 'failed', errorLog: msg });
+          await collections.articles.doc(doc.id).set({ status: 'failed', errorLog: msg }, { merge: true });
+          const uaSnap = await collections.userArticles
+            .where('articleId', '==', doc.id)
+            .where('userId', '==', userId)
+            .limit(1)
+            .get();
+          if (!uaSnap.empty) {
+            await uaSnap.docs[0].ref.update({ status: 'failed' });
+          }
         }
       }
 
