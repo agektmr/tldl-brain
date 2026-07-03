@@ -5,6 +5,7 @@
  * stay consistent across stateless LLM calls.
  */
 import { GoogleGenAI, Type } from '@google/genai';
+import { loadHermesFile } from './hermes.js';
 import { WIKI_MODEL } from '@tldl/shared';
 import type { WikiPageType } from '@tldl/shared';
 
@@ -46,9 +47,11 @@ const EXTRACTION_SCHEMA = {
       },
     },
     summary: { type: Type.STRING },
+    socialDraftJa: { type: Type.STRING },
+    socialDraftEn: { type: Type.STRING },
   },
-  required: ['entities', 'concepts', 'summary'],
-  propertyOrdering: ['entities', 'concepts', 'summary'],
+  required: ['entities', 'concepts', 'summary', 'socialDraftJa', 'socialDraftEn'],
+  propertyOrdering: ['entities', 'concepts', 'summary', 'socialDraftJa', 'socialDraftEn'],
 };
 
 export interface ExtractedEntity {
@@ -70,6 +73,8 @@ export interface WikiExtraction {
   entities: ExtractedEntity[];
   concepts: ExtractedConcept[];
   summary: string;
+  socialDraftJa: string;
+  socialDraftEn: string;
 }
 
 function createClient(apiKey: string): GoogleGenAI {
@@ -143,14 +148,28 @@ defines or explains:
 
 Limit the combined output to the 8 most significant entities + concepts.
 
+Also write two social post drafts for this article, following these rules:
+
+<SOCIAL_POST_RULES>
+${loadHermesFile('Agent/Settings/Skills/social-media/social-post-queue/references/x-post-assistant-rules.md')}
+</SOCIAL_POST_RULES>
+
+Output fields:
+- "socialDraftJa": Japanese post per the rules above
+- "socialDraftEn": English post per the rules above, including the article URL
+
+Article URL: ${rawArticleText.match(/^url: (.+)$/m)?.[1] ?? ''}
+
 Article:
 ${rawArticleText.substring(0, 30000)}
 
 Return JSON:
 {
-  "entities": [{ "name": "...", "type": "...", "keyFacts": ["..."], "related": ["..."] }],
-  "concepts": [{ "name": "...", "type": "...", "definition": "...", "keyPoints": ["..."], "relatedConcepts": ["..."] }],
-  "summary": "One-paragraph overview of the article"
+  "entities": [...],
+  "concepts": [...],
+  "summary": "One-paragraph overview of the article",
+  "socialDraftJa": "Japanese social post ≤140 chars",
+  "socialDraftEn": "English social post ≤280 chars with URL"
 }`;
 
   const response = await ai.models.generateContent({
@@ -168,6 +187,8 @@ Return JSON:
     entities: data.entities || [],
     concepts: data.concepts || [],
     summary: data.summary || '',
+    socialDraftJa: data.socialDraftJa || '',
+    socialDraftEn: data.socialDraftEn || '',
   };
 }
 
@@ -305,4 +326,60 @@ ${pagesBlock}`;
   const script = lines.slice(1).join('\n').trim();
   if (!script) throw new Error('LLM returned an empty briefing script');
   return { title, script };
+}
+
+export interface SocialDrafts {
+  ja: string;
+  en: string;
+}
+
+const SOCIAL_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    ja: { type: Type.STRING },
+    en: { type: Type.STRING },
+  },
+  required: ['ja', 'en'],
+  propertyOrdering: ['ja', 'en'],
+};
+
+/**
+ * Generate tweet-length social post drafts (JA + EN) for a single article.
+ * Called once per source after wiki extraction in wikibuild.
+ */
+export async function generateSocialDrafts(
+  apiKey: string,
+  title: string,
+  url: string,
+  summary: string,
+): Promise<SocialDrafts> {
+  const ai = createClient(apiKey);
+  const prompt = `You are a social media writer for a tech-savvy personal knowledge curator.
+
+Article:
+Title: ${title}
+URL: ${url}
+Summary: ${summary}
+
+Write two social post drafts for this article:
+- "ja": Japanese, ≤140 characters, engaging, relevant hashtags in Japanese
+- "en": English, ≤280 characters, include the URL, relevant hashtags
+
+Return JSON with "ja" and "en" fields only. Do NOT include the URL in the Japanese post.`;
+
+  const response = await ai.models.generateContent({
+    model: WIKI_MODEL,
+    contents: prompt,
+    config: {
+      responseMimeType: 'application/json',
+      responseSchema: SOCIAL_SCHEMA,
+      maxOutputTokens: 512,
+    },
+  });
+
+  const data = parseJsonLoose(response.text || '{}');
+  return {
+    ja: data.ja || '',
+    en: data.en || '',
+  };
 }

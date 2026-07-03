@@ -22,6 +22,7 @@ const lamejs = require('lamejs');
 
 function createClient(apiKey: string): GoogleGenAI {
   if (!apiKey) throw new Error('Gemini call requires an apiKey');
+  console.log('[DEBUG] createClient called with apiKey length:', apiKey.length);
   return new GoogleGenAI({ apiKey });
 }
 
