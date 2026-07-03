@@ -35,7 +35,7 @@ app.post('/run', async (c) => {
   if (started) {
     try {
       const { executionName } = await executeJob(type, {
-        FORCE_USER_ID: userId,
+        JOB_USER_ID: userId,
         JOB_RUN_ID: run.id,
       });
       if (executionName) {
