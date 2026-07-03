@@ -130,3 +130,29 @@ Link the first mention per section; don't link inside headings.
 - `raw/` is archive memory: never modify or delete files under `raw/`.
 - Wiki pages under `entities/`, `concepts/`, `comparisons/`, `queries/` are
   living documents: update freely under the merge rules above.
+
+## 9. OKF Alignment (Open Knowledge Format v0.1)
+
+This wiki targets [OKF v0.1](https://github.com/GoogleCloudPlatform/knowledge-catalog) as its interchange format.  
+OKF requires only `type` in frontmatter and otherwise allows producer-defined extensions; consumers MUST tolerate unknown keys. Therefore the existing TLDL schema fields (`key`, `status`, `created`, `updated`, `sources`, etc.) remain valid as OKF extensions.
+
+### Changes introduced for OKF conformance
+- **Root `index.md`** may include frontmatter `okf_version: "0.1"` (allowed by OKF §11; the only `index.md` that may carry frontmatter).
+- **New pages** SHOULD include OKF recommended fields when applicable:
+  - `title` — display name
+  - `description` — one-line summary
+  - `resource` — canonical URI of the underlying asset
+  - `timestamp` — ISO 8601 last-modified time (mapped from `updated`/`modified`)
+- **Directory listings** (`index.md` bodies) SHOULD use standard markdown links `[text](path)` rather than `[[wikilink]]` so that generic OKF consumers can traverse bundles without Obsidian-specific parsing.
+- **Page body links** may continue using `[[wikilink]]` for Obsidian graph-view compatibility; this is treated as a markdown-extension tolerated by OKF consumers that do not understand the syntax (they simply see literal `[[...]]` text).
+
+### Field mapping reference
+| OKF field   | TLDL native          | Notes                                      |
+|-------------|----------------------|--------------------------------------------|
+| `type`      | `type`               | Required by both.                          |
+| `title`     | —                    | Add to new pages; absent on legacy.        |
+| `description` | —                  | Add to new pages.                          |
+| `resource`  | —                    | Add when a canonical URI exists.           |
+| `timestamp` | `updated` / `modified` | Use native fields for modifications.     |
+| (path)      | `key`                | `key` kept as native extension.            |
+| `tags`      | `tags`               | Identical.                                 |
