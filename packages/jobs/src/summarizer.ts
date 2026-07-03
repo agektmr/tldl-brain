@@ -122,12 +122,16 @@ async function main() {
       }
 
       const capped = items.slice(0, SUMMARIZER_BATCH_LIMIT);
-      for (const { articleId } of capped) {
+      for (const { userArticleId, articleId } of capped) {
         const articleDoc = await collections.articles.doc(articleId).get();
         if (!articleDoc.exists) continue;
         const data = articleDoc.data()!;
         // If already summarized (shared cache), skip — shared Article is reused.
-        if (data.status === 'summarized' || data.status === 'failed') continue;
+        if (data.status === 'summarized') continue;
+        if (data.status === 'failed') {
+          await collections.userArticles.doc(userArticleId).update({ status: 'failed' });
+          continue;
+        }
 
         const url = data.url as string;
         const title = data.title as string;
@@ -204,10 +208,13 @@ async function main() {
           const classified = classifyGeminiError(err);
           console.error(`   ❌ ${classified.type}: ${classified.message}`);
 
-          await collections.articles.doc(articleId).update({
-            status: 'failed',
-            errorLog: `${classified.type}: ${classified.message}`,
-          });
+          await Promise.all([
+            collections.articles.doc(articleId).update({
+              status: 'failed',
+              errorLog: `${classified.type}: ${classified.message}`,
+            }),
+            collections.userArticles.doc(userArticleId).update({ status: 'failed' }),
+          ]);
 
           if (classified.type === 'gemini_key_invalid') {
             await createNotification(db, userId, 'gemini_key_invalid',
