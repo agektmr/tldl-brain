@@ -1,15 +1,7 @@
-let EXTENSION_ID = null;
-let abortController = null;
+// Read EXTENSION_ID from meta tag injected by the server (same as common.js).
+const EXTENSION_ID = document.querySelector('meta[name="extension-id"]')?.content || '';
 
-async function loadConfig() {
-  try {
-    const response = await fetch('/api/config');
-    const config = await response.json();
-    EXTENSION_ID = config.EXTENSION_ID;
-  } catch (e) {
-    console.log('Failed to load config:', e.message);
-  }
-}
+let abortController = null;
 
 async function sendSessionToExtension(sessionToken) {
   if (!EXTENSION_ID || EXTENSION_ID === 'YOUR_EXTENSION_ID') {
@@ -227,7 +219,6 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
 // ── Init ─────────────────────────────────────────────────────────────────
 
-loadConfig();
 startConditionalMediation();
 
 // Register service worker for PWA

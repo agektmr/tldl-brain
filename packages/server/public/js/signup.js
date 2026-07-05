@@ -1,14 +1,5 @@
-let EXTENSION_ID = null;
-
-async function loadConfig() {
-  try {
-    const response = await fetch('/api/config');
-    const config = await response.json();
-    EXTENSION_ID = config.EXTENSION_ID;
-  } catch (e) {
-    console.log('Failed to load config:', e.message);
-  }
-}
+// Read EXTENSION_ID from meta tag injected by the server (same as common.js).
+const EXTENSION_ID = document.querySelector('meta[name="extension-id"]')?.content || '';
 
 async function sendSessionToExtension(sessionToken) {
   if (!EXTENSION_ID || EXTENSION_ID === 'YOUR_EXTENSION_ID') {
@@ -93,8 +84,6 @@ async function createPasskeyAfterSignup() {
 }
 
 // ── Sign-up form ──────────────────────────────────────────────────────────
-
-loadConfig();
 
 let createdUserId = '';
 let createdRssToken = '';
