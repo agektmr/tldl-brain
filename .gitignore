@@ -37,3 +37,8 @@ tmp/
 .claude/settings.local.json
 wiki-dev/
 tldl-server-sa.json
+
+# Terraform local cache
+.terraform/
+*.tfstate
+*.tfstate.*
