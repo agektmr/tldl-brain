@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 import { raw } from 'hono/html';
 import type { Article, UserArticle } from '@tldl/shared';
 import { renderMarkdownSummary } from '../../lib/markdown.js';

@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Sidebar component for the dashboard layout.
  * Extracted to allow reuse across hashed pages.

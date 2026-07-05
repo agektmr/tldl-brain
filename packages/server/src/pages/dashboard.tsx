@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 import { Hono } from 'hono';
 import { FieldValue } from '@google-cloud/firestore';
 import { authMiddleware } from '../lib/auth.js';

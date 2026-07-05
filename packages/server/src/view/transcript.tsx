@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 import { raw } from 'hono/html';
 import type { DailyDigest, Article, User } from '@tldl/shared';
 import { escapeHtml, formatDate } from '../lib/html-utils.js';
