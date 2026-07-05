@@ -26,34 +26,46 @@
 
 ## 3. System Architecture
 
+**Deployment model (as of 2026-07):** Server runs **locally**. Jobs run on **Cloud Run** (with local fallback via Hermes cron).
+
 ```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  Chrome          │────▶│  Cloud Run      │────▶│  Firestore      │
-│  Extension       │     │  API (Hono)     │     │                 │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-                               │
-                    ┌──────────┴──────────┐
-                    ▼                     ▼
-          ┌─────────────────┐   ┌─────────────────┐
-          │  Summarizer     │   │  Podcaster      │
-          │  Job (hourly)   │   │  Job (hourly)   │
-          └────────┬────────┘   └────────┬────────┘
-                   │                     │
-                   ▼                     ▼
-          ┌─────────────────┐   ┌─────────────────┐
-          │  Gemini         │   │  Gemini Flash + │
-          │  Summarize      │   │  Gemini TTS     │
-          └─────────────────┘   └────────┬────────┘
-                                         ▼
-                                ┌─────────────────┐
-                                │  GCS → RSS      │
-                                │  Podcast Feed   │
-                                └─────────────────┘
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
+│  Chrome          │────▶│  macOS localhost │────▶│  Firestore      │
+│  Extension       │     │  API (Hono) :8080│     │  (tldl-brain)   │
+└─────────────────┘     └──────────────────┘     └─────────────────┘
+        │                ▲                              │
+        │  Cloudflare    │                              │
+        │  tldl.agektmr  │                              │
+        │  .dev          │                              │
+        └────────────────┘                              │
+                                                        │
+          ┌─────────────────────────────────────────────┘
+          ▼                     ▼
+┌──────────────────┐   ┌──────────────────┐
+│  Summarizer      │   │  Podcaster       │
+│  (Cloud Run Job) │   │  (Cloud Run Job  │
+│  or local cron   │   │  or local cron   │
+└────────┬─────────┘   └────────┬─────────┘
+         │                      │
+         ▼                      ▼
+┌──────────────────┐   ┌──────────────────┐
+│  Gemini          │   │  Gemini TTS      │
+│  Summarize       │   │  → GCS → RSS     │
+└──────────────────┘   └──────────────────┘
 ```
 
-**Additional background jobs:**
-- **RSS Fetcher** (every 6 hrs) — fetches subscribed RSS feeds, stores entries.
-- **Cleanup** (periodic) — deletes daily digests + GCS audio older than 30 days.
+**Key points:**
+- **Server (`tldl-api`)**: Always runs locally on macOS. MUST start from `packages/server/` directory.
+- **Jobs (`podcaster`, `summarizer`, etc.)**: Run on Cloud Run Jobs, or locally via Hermes cron scripts with `LOCAL_JOB_RUN=true`.
+- **Domain**: `tldl.agektmr.dev` → Cloudflare → localhost:8080 (via Cloudflare Tunnel or direct DNS when applicable).
+- **Firestore**: `tldl-brain` project. ADC impersonation for local auth.
+
+**Dev server startup:**
+```bash
+cd packages/server && npx tsx src/index.ts
+# or: pnpm --filter @tldl/server dev
+```
+⚠️ Must start from `packages/server/` — pnpm workspace resolution requires it for `hono/jsx` imports.
 
 ---
 
@@ -108,7 +120,11 @@ tldl-brain/
 
 ## 6. Package: `@tldl/server` (`packages/server/`)
 
-The Hono HTTP server deployed on Cloud Run. Serves the web UI (JSX pages), REST API, and public feeds.
+The Hono HTTP server — **runs locally on macOS** (not Cloud Run as of 2026-07). Serves the web UI (JSX pages), REST API, and public feeds.
+
+⚠️ **Critical**: MUST start from `packages/server/` directory. pnpm workspace resolution requires it for `hono/jsx` imports. Starting from the monorepo root will cause `ReferenceError: React is not defined` or `Cannot find package 'hono'`.
+
+⚠️ **JSX pragma**: Do NOT add `/** @jsxImportSource hono/jsx */` to TSX files. It's already set globally in `tsconfig.json` (`"jsxImportSource": "hono/jsx"`). Adding the per-file pragma breaks `tsx` (esbuild) at runtime.
 
 ```
 packages/server/
@@ -429,7 +445,9 @@ UserArticle:  pending → podcasted
 
 ```bash
 # Development
-pnpm dev                        # Start API server (hot reload with tsx)
+pnpm dev                        # Start API server (hot reload, runs from packages/server/)
+pnpm --filter @tldl/server dev  # Same, explicit
+cd packages/server && npx tsx src/index.ts  # Manual start (no watch)
 pnpm emulator                   # Start Firestore emulator (port 8081)
 pnpm dev:emulator               # API + emulator together
 
@@ -458,9 +476,11 @@ pnpm podcaster:local            # Podcaster (--force) against emulator
 
 | Service                   | Purpose                            |
 |---------------------------|------------------------------------|
-| Cloud Run                 | Hosts API server + job containers  |
+| Cloud Run **Jobs**        | Hosts podcaster, summarizer, rss-fetcher |
 | Cloud Firestore           | Primary database                   |
 | Cloud Storage (GCS)       | Podcast audio files                |
 | Cloud Scheduler           | Triggers hourly/periodic jobs      |
-| Cloud Build               | CI/CD pipeline                     |
+| Cloud Build               | CI/CD pipeline (builds Docker images for jobs) |
 | Gemini API                | Summarization, scripting & TTS     |
+
+⚠️ **API server (`tldl-api`) does NOT run on Cloud Run.** It runs locally (see §6). Only jobs are deployed to Cloud Run.
