@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import { Hono } from 'hono';
 import type { AppVariables } from '../lib/types.js';
 import { SignupPage } from '../view/signup.js';

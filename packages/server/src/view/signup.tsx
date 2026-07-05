@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import { Layout } from './layout.js';
 
 export function SignupPage() {

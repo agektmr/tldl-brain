@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import { Hono } from 'hono';
 import { authMiddleware } from '../lib/auth.js';
 import { collections } from '../lib/firestore.js';

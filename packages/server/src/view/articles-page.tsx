@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import type { User } from '@tldl/shared';
 import { Layout } from './layout.js';
 import { ArticleRow } from './components/article-row.js';

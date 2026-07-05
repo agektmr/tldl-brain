@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { collections } from '../lib/firestore.js';

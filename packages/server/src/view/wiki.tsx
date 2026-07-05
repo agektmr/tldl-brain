@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import type { User, WikiPage } from '@tldl/shared';
 import { Layout } from './layout.js';
 import { Sidebar } from './sidebar.js';

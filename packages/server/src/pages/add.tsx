@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import { Hono } from 'hono';
 import { randomUUID } from 'crypto';
 import { authMiddleware } from '../lib/auth.js';

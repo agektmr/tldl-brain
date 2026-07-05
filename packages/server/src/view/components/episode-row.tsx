@@ -1,4 +1,3 @@
-/** @jsxImportSource hono/jsx */
 import type { DailyDigest } from '@tldl/shared';
 
 export interface DisplayEpisode extends DailyDigest {
