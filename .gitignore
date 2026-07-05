@@ -33,6 +33,9 @@ coverage/
 tmp/
 .tmp/
 
+# Antigravity
+.antigravitycli
+
 # Claude
 .claude/settings.local.json
 wiki-dev/
