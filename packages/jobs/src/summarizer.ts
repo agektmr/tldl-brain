@@ -22,6 +22,7 @@ import { parseUserArg } from './lib/cli.js';
 import { withJobRun } from './lib/job-run.js';
 import { scrapeArticle } from './lib/scraper.js';
 import { summarizeArticle } from './lib/gemini.js';
+import { generateSocialDraft } from './lib/social-draft.js';
 import { classifyGeminiError } from './lib/gemini-errors.js';
 import { uploadSummary } from './lib/storage.js';
 import {
@@ -201,6 +202,19 @@ async function main() {
               }
               await tagBatch.commit();
             }
+          }
+
+          // Generate social post drafts (JA + EN) and save to Firestore
+          try {
+            const socialDraft = await generateSocialDraft(apiKey, scraped.title || title, hostname, scraped.content);
+            await collections.articles.doc(articleId).update({
+              socialDraftJa: socialDraft.ja,
+              socialDraftEn: socialDraft.en,
+              socialStatus: 'draft',
+            });
+            console.log(`   📝 Social draft generated`);
+          } catch (socialErr) {
+            console.error('   ⚠️ Social draft generation failed (non-fatal):', socialErr);
           }
 
           successCount++;

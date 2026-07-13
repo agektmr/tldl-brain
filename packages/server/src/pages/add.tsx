@@ -227,6 +227,12 @@ app.post('/', authMiddleware, async (c) => {
     return c.json(syncResult, syncResult.success ? 200 : 500);
   }
 
+  // Fire-and-forget background processSync so Web UI submissions always
+  // create local wiki files (same pipeline as Discord sync=true).
+  processSync({ id: sourceId, ...source } as Source).catch(err => {
+    console.error('Background processSync failed:', err instanceof Error ? err.message : err);
+  });
+
   if (wantsJson) {
     return c.json({ success: true, message: 'Article added successfully' });
   }

@@ -81,6 +81,9 @@ async function fetchArticles(userId: string, page: number, favoritesOnly = false
         addedAt: (data.addedAt as FirebaseFirestore.Timestamp).toDate(),
         errorLog: data.errorLog as string | undefined,
         tags: data.tags as string[] | undefined,
+        socialDraftJa: data.socialDraftJa as string | undefined,
+        socialDraftEn: data.socialDraftEn as string | undefined,
+        socialStatus: data.socialStatus as string | undefined,
       });
     }
   }

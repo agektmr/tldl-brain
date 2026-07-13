@@ -1,7 +1,6 @@
 import { createHash } from 'crypto';
 import { JSDOM } from 'jsdom';
 import { Readability } from '@mozilla/readability';
-import { GoogleGenAI } from '@google/genai';
 import { collections } from './firestore.js';
 import { createStorage, wikiPath, wikiUserFile } from '@tldl/shared/storage';
 import { generateSlug, parseWikiFile, serializeWikiFile, asList, wikiSlug, extractWikilinks, decrypt } from '@tldl/shared';
@@ -26,7 +25,8 @@ async function fetchArticleContent(url: string): Promise<{ title: string; conten
     signal: controller.signal,
     headers: {
       'User-Agent': 'Mozilla/5.0 (compatible; TLDL/1.0)',
-      Accept: 'text/html',
+      'Accept': 'text/html',
+      'Accept-Language': 'en-US,en;q=0.9',
     },
   });
   clearTimeout(timeoutId);
@@ -106,22 +106,7 @@ async function regenerateIndexMd(storage: any, userId: string) {
   await storage.writeFile(wikiUserFile(userId, 'index.md'), lines.join('\n'));
 }
 
-async function generateSocialDraft(apiKey: string, title: string, hostname: string, content: string): Promise<{ ja: string; en: string }> {
-  const ai = new GoogleGenAI({ apiKey });
-  const prompt = `記事「${title}」（出典: ${hostname}）の内容に基づいて、Twitter/X への紹介ツイートの下書きを日本語と英語で1つずつ作成してください。\n\n条件:\n- 日本語は「ですます調」で、専門的かつ誇張しすぎない。\n- 英語も同様に calm & informative tone。\n- 絵文字は控えめ。\n- 140字前後（見切れない程度）に収める。\n- URL は含めないでください。\n\n記事の冒頭〜要約部分（最大2000字）:\n${content.substring(0, 2000)}\n\nRespond strictly with JSON:\n{\n  "ja": "...",\n  "en": "..."\n}`;
-  const response = await ai.models.generateContent({
-    model: 'gemini-flash-latest',
-    contents: prompt,
-    config: { responseMimeType: 'application/json' },
-  });
-  const text = response.text || '{}';
-  try {
-    const data = JSON.parse(text);
-    return { ja: String(data.ja || ''), en: String(data.en || '') };
-  } catch {
-    return { ja: text, en: text };
-  }
-}
+import { generateSocialDraft } from '@tldl/jobs/dist/lib/social-draft.js';
 
 async function resolveUserApiKey(userId: string): Promise<string | null> {
   const userDoc = await collections.users.doc(userId).get();
@@ -294,7 +279,7 @@ export async function processSync(source: Source): Promise<SyncResult> {
     const elapsed = ((Date.now() - start) / 1000).toFixed(1);
     console.log(`Sync done in ${elapsed}s — concepts: ${concepts.length}, entities: ${entities.length}`);
 
-    // Upsert Article + UserArticle for dashboard visibility
+    // Upsert Article for dashboard visibility
     try {
       const articleDoc = {
         url: source.url,
@@ -312,17 +297,28 @@ export async function processSync(source: Source): Promise<SyncResult> {
       };
       await collections.articles.doc(source.id!).set(articleDoc, { merge: true });
 
-      const userArticleRef = collections.userArticles.doc();
-      const userArticleDoc = {
-        userId,
-        articleId: source.id!,
-        status: 'pending',
-        addedAt: new Date(),
-        isFavorite: false,
-        tags: articleDoc.tags,
-      };
-      await userArticleRef.set(userArticleDoc);
-      console.log(`📰 Dashboard article added: ${source.id!}`);
+      // Only create userArticle if one doesn't already exist (prevents duplicate from Web UI path)
+      const existingUserArticle = await collections.userArticles
+        .where('userId', '==', userId)
+        .where('articleId', '==', source.id!)
+        .limit(1)
+        .get();
+
+      if (existingUserArticle.empty) {
+        const userArticleRef = collections.userArticles.doc();
+        const userArticleDoc = {
+          userId,
+          articleId: source.id!,
+          status: 'pending',
+          addedAt: new Date(),
+          isFavorite: false,
+          tags: articleDoc.tags,
+        };
+        await userArticleRef.set(userArticleDoc);
+        console.log(`📰 Dashboard article added: ${source.id!}`);
+      } else {
+        console.log(`📰 Dashboard article already exists: ${source.id!}`);
+      }
     } catch (articleErr) {
       console.error('Failed to write article/userArticle:', articleErr);
     }

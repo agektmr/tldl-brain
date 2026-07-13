@@ -103,6 +103,9 @@ app.get('/', authMiddleware, async (c) => {
         addedAt: (data.addedAt as FirebaseFirestore.Timestamp).toDate(),
         errorLog: data.errorLog as string | undefined,
         tags: data.tags as string[] | undefined,
+        socialDraftJa: data.socialDraftJa as string | undefined,
+        socialDraftEn: data.socialDraftEn as string | undefined,
+        socialStatus: data.socialStatus as string | undefined,
       });
     }
   }
@@ -127,6 +130,9 @@ app.get('/', authMiddleware, async (c) => {
         summary: article.summary,
         summaryUrl: article.summaryUrl,
         tags: (userArticle.tags as string[] | undefined) || article.tags,
+        socialDraftJa: (article as any).socialDraftJa as string | undefined,
+        socialDraftEn: (article as any).socialDraftEn as string | undefined,
+        socialStatus: (article as any).socialStatus as string | undefined,
         addedAt: (
           userArticle.addedAt as FirebaseFirestore.Timestamp
         )
