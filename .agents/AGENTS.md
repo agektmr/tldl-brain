@@ -2,14 +2,14 @@
 
 > **PURPOSE:** This document is the authoritative reference for AI agents working on the TLDL project. It describes the full system architecture, file structures, data models, and operational rules so agents can start working **without additional investigation**.
 
-> **⚠️ TRANSFORMATION IN PROGRESS (as of 2026-06):** This repository (`tldl-brain`) is a fork of **tldl-app** being transformed into **TLDL Brain** — an LLM-powered knowledge system that turns ingested articles into a structured wiki (entities/concepts with `[[wikilinks]]`) and a daily knowledge podcast. **This document describes the current code state, which is still largely tldl-app.** For the target architecture and all design decisions, read `devdocs/PRD.md`, `devdocs/PDD.md`, and `packages/jobs/assets/SCHEMA.md` (wiki conventions). Keep this file in sync as the transformation lands.
+> **⚠️ TRANSFORMATION IN PROGRESS (as of 2026-06):** This repository (`tldl-brain`) is a fork of **tldl-app** being transformed into **TLDL Brain** — an LLM-powered knowledge system that turns ingested articles into a structured wiki (entities/concepts with `[[wikilinks]]`) and a daily knowledge podcast. **This document describes the current code state, which is still largely tldl-app.** For the target architecture and all design decisions, read `.agents/prd.md`, `.agents/pdd.md`, and `packages/jobs/assets/SCHEMA.md` (wiki conventions). Keep this file in sync as the transformation lands.
 
 ---
 
 ## 1. Mandatory Rules
 
-1. **Planning:** Create PRD, PDD, and Architecture Design in `/devdocs/` before any implementation.
-2. **Steering:** Log every session in `/.steering/[YYYY-MM-DD] - [Task name]/` containing `requirement.md`, `design.md`, and `tasklist.md`.
+1. **Planning:** Create PRD, PDD, and Architecture Design in `.agents/` before any implementation.
+2. **Steering:** Log every session in `.agents/logs/[YYYY-MM-DD-task-name]/` containing `requirement.md`, `design.md`, and `tasklist.md`.
 3. **Next Actions:** Read `.agents/issues/NEXT.md` **before any task**. It lists open issues by priority. Update issue statuses before and after work.
 4. **Style:** Follow [Google Style Guides](https://google.github.io/styleguide/).
 5. **Git Commit Rule:** Whenever a substantial batch of changes is made to any project in this repo (including new projects added in the future), **always create a git commit** for the changes. Never leave meaningful, related work uncommitted at the end of a session.
@@ -92,12 +92,14 @@ cd packages/server && npx tsx src/index.ts
 
 ```
 tldl-brain/
-├── .agents/                    # Agent guidelines (this file)
-├── .steering/                  # Session logs (see §1)
-├── devdocs/                    # Planning documents
-│   ├── PRD.md                  #   Product Requirements Document (TLDL Brain)
-│   ├── PDD.md                  #   Product Design Document (TLDL Brain)
-│   └── Architecture Design.md  #   Technical architecture (TLDL Brain)
+├── .agents/                    # All documentation (this file, PRD, PDD, logs, etc.)
+│   ├── AGENTS.md               #   This file — comprehensive agent reference
+│   ├── architecture-design.md  #   Technical architecture (TLDL Brain)
+│   ├── prd.md                  #   Product Requirements Document (TLDL Brain)
+│   ├── pdd.md                  #   Product Design Document (TLDL Brain)
+│   ├── gemini-auth.md          #   Gemini API auth architecture
+│   ├── logs/                   #   Session logs (kebab-case, date-prefixed)
+│   └── superpowers/            #   Feature plans & specs
 ├── scripts/
 │   ├── deploy.sh               # Deploy to Cloud Run
 │   └── setup-scheduler.sh      # Set up Cloud Scheduler triggers
@@ -433,7 +435,7 @@ UserArticle:  pending → podcasted
 |-----------------------------------|----------|---------------------------------------------------|
 | `GOOGLE_CLOUD_PROJECT`           | Yes      | GCP project ID                                    |
 | `GOOGLE_CLOUD_QUOTA_PROJECT`     | Yes      | API billing project (usually same)                |
-| `GEMINI_API_KEY`                 | Yes      | From [AI Studio](https://aistudio.google.com/apikey) |
+| `GEMINI_API_KEY`                 | No        | Deprecated — per-user keys in Firestore via Settings UI |
 | `GOOGLE_APPLICATION_CREDENTIALS` | No       | Service account key path (alternative to ADC)     |
 | `INVITATION_CODE`                | No       | Signup invitation code (default: `tldl-beta`)     |
 | `APP_BASE_URL`                   | No       | Web app URL (default: `http://localhost:8080`)     |

@@ -39,7 +39,7 @@ export async function uploadSummary(
   markdown: string
 ): Promise<string> {
   if (isLocalRun) {
-    const localPath = path.join('/tmp/tldl-summaries', gcsPath);
+    const localPath = path.join('/tmp/tldl-brain-summaries', gcsPath);
     const dir = path.dirname(localPath);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(localPath, markdown, 'utf-8');
@@ -60,7 +60,7 @@ export async function uploadSummary(
 
 export async function fetchSummary(gcsPath: string): Promise<string> {
   if (isLocalRun) {
-    const localPath = path.join('/tmp/tldl-summaries', gcsPath);
+    const localPath = path.join('/tmp/tldl-brain-summaries', gcsPath);
     return fs.readFileSync(localPath, 'utf-8');
   }
 

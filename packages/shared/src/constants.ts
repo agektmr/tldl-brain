@@ -50,6 +50,6 @@ export const MAX_TTS_CHUNK_BYTES = 1200;
 
 // GCS paths
 export const GCS_BUCKET = 'tldl-brain-podcasts';
-export const GCS_SUMMARIES_BUCKET = process.env.GCS_SUMMARIES_BUCKET || 'tldl-summaries';
+export const GCS_SUMMARIES_BUCKET = process.env.GCS_SUMMARIES_BUCKET || 'tldl-brain-summaries';
 export const GCS_PODCAST_PREFIX = 'podcasts';
 export const GCS_RSS_PREFIX = 'feeds';
